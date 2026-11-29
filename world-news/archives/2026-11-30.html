@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球宏观、市场与计算开源内参</title>
+    <style>
+        /* 移动端与桌面端自适应、彻底告别挤压折叠 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f1f3f5;
+            margin: 0;
+            padding: 12px 6px;
+            color: #1a202c;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d2d6dc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        /* 刊头：流式上下堆叠，绝不左右横向硬挤 */
+        .masthead {
+            padding: 20px 18px 14px 18px;
+            border-bottom: 2px solid #0f172a;
+            background: #ffffff;
+        }
+        .masthead-meta-top {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .masthead h1 {
+            margin: 4px 0 6px 0;
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .masthead-date {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .masthead-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* 态势关键信号横条：采用竖向流式清单，杜绝横向窄列挤压 */
+        .signals-box {
+            padding: 12px 18px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .signals-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .signals-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .signals-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .signals-list li:last-child {
+            margin-bottom: 0;
+        }
+        .signals-list li::before {
+            content: "▪";
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-size: 13px;
+        }
+
+        .content {
+            padding: 18px 16px;
+        }
+
+        /* 宏观态势综述 */
+        .summary-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+        }
+        .summary-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .summary-body {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.65;
+            text-align: justify;
+        }
+
+        /* 板块分割栏 */
+        .section {
+            margin-bottom: 26px;
+        }
+        .section-header {
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            display: inline-block;
+        }
+        .section-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        /* 条目卡片 */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+
+        /* 卡片头部：分层解耦，不再横向打架 */
+        .item-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .item-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .source-tag {
+            font-size: 10.5px;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .score-pill-overall {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 2px;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 细分多维指标条：单起一行，清晰明了 */
+        .sub-metrics-row {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .sub-metrics-row span {
+            color: #1e293b;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.45;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+        }
+        .item-title a {
+            color: #0f172a;
+            text-decoration: none;
+        }
+        .item-title a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* 段落式正文：流式撑满全宽，彻底消除 86px 逼仄分栏 */
+        .data-content {
+            font-size: 13px;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .data-para {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        .data-para:last-child {
+            margin-bottom: 0;
+        }
+        .para-label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 12px;
+            display: inline;
+            margin-right: 4px;
+        }
+        .para-rationale {
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 市场资产传导专属研判框：自适应流式排版 */
+        .market-box {
+            margin-top: 10px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            border-radius: 0 3px 3px 0;
+        }
+        .market-header {
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11px;
+            margin-bottom: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .assets-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 11px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+        .market-logic {
+            color: #0f172a;
+            line-height: 1.55;
+            text-align: justify;
+            margin-top: 4px;
+        }
+
+        /* 元信息脚标栏 */
+        .item-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .item-footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .item-footer a:hover {
+            text-decoration: underline;
+        }
+        .stat-badge {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* 脚注 */
+        .footer {
+            padding: 16px 18px;
+            font-size: 11px;
+            color: #64748b;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 12px 18px 0 18px; font-size: 12px; color: #64748b; background: #ffffff;">
+            <a href="../index.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">&larr; 返回资讯专区目录</a>
+            <span style="margin: 0 8px; color: #cbd5e1;">|</span>
+            <a href="../../index.html" style="color: #64748b; text-decoration: none;">知识门户总览</a>
+        </div>
+        <!-- 刊头 -->
+        <div class="masthead">
+            <div class="masthead-meta-top">GLOBAL INTELLIGENCE & TECHNOLOGY BRIEFING</div>
+            <h1>全球宏观、市场与计算开源内参</h1>
+            <div class="masthead-date">2026年11月30日 (北京时间)</div>
+            <p class="masthead-sub">
+                多源聚合 • 多维度量化评级 (Overall &ge; 7.0) • 资本市场与产业传导研判
+            </p>
+        </div>
+
+        <!-- 态势关键信号栏：纵向流式清单，彻底解决横向挤压 -->
+        <div class="signals-box">
+            <div class="signals-title">KEY SIGNALS / 核心态势信号</div>
+            <ul class="signals-list">
+                <li>OPEC+将产量审查延至2027年，联盟凝聚力与剩余产能可信度成为油价中枢的关键变量</li>
+                <li>俄罗斯系统性国有化外资与私人资产，主权产权风险溢价向新兴市场外溢</li>
+                <li>胡塞袭沙特气田与吉达港，红海—曼德海峡航运保险与绕行成本再度抬升</li>
+                <li>就业数据与日债收益率双线定价：美联储路径不明叠加日元套利资金回流风险</li>
+                <li>AI供应链双线告急：模型权重后门可一次性植入，二十亿凭证泄露与英伟达芯片灰色转运并行</li>
+            </ul>
+        </div>
+
+        <div class="content">
+
+            <!-- 宏观态势综述 -->
+            <div class="summary-block">
+                <div class="summary-label">EXECUTIVE SUMMARY / 宏观态势与市场综述</div>
+                <div class="summary-body">OPEC+延长产量审查，胡塞武装袭击沙特能源设施，原油地缘溢价与供给纪律同时受考；俄罗斯加速资产国有化推升新兴市场产权风险。美债聚焦就业数据定调利率路径，日债高收益率吸引全球久期资金再配置。技术侧，多模态模型后门与二十亿凭证泄露暴露AI供应链安全硬伤，算力出口管制持续收紧。</div>
+            </div>
+
+            <!-- 第一板块：宏观地缘与金融资本市场 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">宏观地缘与全球金融市场</span>
+                    <span class="section-code">[SEC-01 / MACRO & FINANCIAL]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">大宗能源</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.5</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.8</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/business/energy-oil/opec-allies-say-war-weakens-ability-to-stabilize-markets-411ce7ed?mod=rss_worldnews" target="_blank">OPEC+将产量审查延至2027年，内部分歧与战争不确定性考验联盟凝聚力 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：OPEC+凝聚力受考验，产量路径直定原油中枢与通胀预期</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>OPEC+决定将产量政策审查周期延长至2027年，以覆盖更长决策窗口；会议暴露成员国在可持续产能基线、财政盈亏平衡油价与减产配额执行率上的分歧。伊拉克、阿联酋、哈萨克斯坦此前持续超产，沙特承担主要减产份额；中东冲突导致部分供应中断与运输风险，使实际产量与配额脱节。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>沙特诉求为维持80美元以上财政平衡油价并保市场份额；伊拉克、阿联酋要求按扩产能力上调基线；俄罗斯在制裁与炼厂遇袭下需保出口收入；美国关注汽油价格与通胀；印度等消费国要求增产压价。分歧核心是基线之争与超产惩罚机制。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>延长审查期意味着OPEC+由短周期价格管理转向中长期产能治理，短期固化供给纪律，但削弱闲置产能的可信度。若超产失控，可能重演份额战，压低油价并冲击美国页岩资本开支；若纪律维持，油价高位支撑产油国财政并抬升全球制造成本，强化通胀黏性。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">Brent/WTI原油期货、XLE能源板块ETF、美国10年期盈亏平衡通胀率、USD/CAD与USD/NOK</span>
+                            </div>
+                            <div class="market-logic">审查期延长被解读为供给纪律承诺，近月合约升水走阔支撑油价，推升通胀预期并限制美联储降息空间，利多能源股现金流、压制长久期成长股估值；一旦超产证据累积或需求转弱，曲线反向平坦化，油价与能源股同步承压，波动率显著放大</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: OPEC, Allies Extend Oil Output Review to 2027 Amid...</span>
+                            <span>Sun, 29 Nov 2026 17:58:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.5 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.0</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.2</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/russia/as-russia-seizes-more-private-assets-even-loyalists-are-no-longer-safe-6e22ba2b?mod=rss_worldnews" target="_blank">俄罗斯加速没收私人资产，战争融资令体制内忠实者也难自保 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：俄加速国有化外资资产，主权产权风险外溢至新兴市场配置</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>莫斯科加速通过法院裁决与行政命令将私营企业收归国有，标的从外资工厂扩展至本土战略企业，所得用于战争融资与内圈利益再分配；连与克里姆林宫关系密切的业主亦遭波及，产权保护的实际边界显著收缩。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>克里姆林宫以战争财政与忠诚度筛选为核心诉求；本土寡头与体制内商人寻求豁免与资产转移；西方投资者与托管行面临撤资与法律追索困境；仲裁机构与第三国法院成为索赔战场；中国、中东资本则评估折价接盘机会。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>产权不可侵犯预期被系统性打破，俄罗斯国家风险溢价长期上移，资本外逃与人力外流加剧；外资撤离留下的产能缺口转向东方技术与零部件替代，推动俄经济进一步嵌入非西方供应链，同时为其他高干预jurisdiction提供危险先例，抬升全球新兴市场主权风险定价基准。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">俄罗斯OFZ本币债与卢布、欧洲银行俄罗斯敞口、新兴市场股票基金、黄金</span>
+                            </div>
+                            <div class="market-logic">国有化个案累积被定价为制度性风险，俄罗斯资产折价扩大、卢布波动率抬升；欧洲银行计提减值压制银行股；避险与产权对冲需求推动黄金与瑞郎买盘。对更广泛新兴市场，投资者上调治理折扣，资金向产权清晰市场集中，抬升部分EM主权美元债利差</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: As Russia Seizes More Private Assets, Even Loyalis...</span>
+                            <span>Sun, 29 Nov 2026 01:00:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全</span>
+                                <span class="source-tag">BBC World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.6</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bbc.co.uk/news/articles/cmx2rd4glgy0o?at_medium=RSS&amp;at_campaign=rss" target="_blank">胡塞武装称袭击沙特天然气设施与吉达港，红海航运风险再起 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：胡塞袭沙特能源设施与港口，直接推升原油地缘风险溢价</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>胡塞武装宣称对沙特天然气设施与吉达港实施打击，沙特领导的联军则称打击了胡塞控制的也门拉斯伊萨港，双方互袭升级。袭击发生在红海航运尚未完全恢复的窗口，涉及能源出口枢纽与集装箱港口两类关键节点。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>胡塞以施压结束也门战事与提升谈判筹码为目标；伊朗提供技术与战略纵深；沙特在保出口安全与避免全面冲突间权衡；美国海军联盟承担护航但资源紧张；船东、保险商与能源买方以风险溢价与绕行为应对。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>能源基础设施与港口同时受威胁，意味着供给风险从霍尔木兹延伸至红海—曼德海峡走廊，油轮与LNG船绕行好望角将推高运费与航程时间，形成对商品与服务通胀的二次传导；沙特被迫加大防空与产能冗余投入，剩余产能缓冲被进一步消耗。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">Brent原油、欧洲TTF天然气、油轮运价（TD3C/VLCC）、航运保险与航空股</span>
+                            </div>
+                            <div class="market-logic">袭击直接注入地缘风险溢价，油价与气价上行并推升运费，运输成本嵌入商品到岸价；船东受益于运价与吨海里需求，保险商上调战争险费率，航空与化工下游承压。若袭击未造成实质产能损失，溢价快速回吐但波动率中枢上移，期权隐含波动率维持高位</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Houthis say they targeted Saudi gas facilities and...</span>
+                            <span>Sun, 29 Nov 2026 21:25:49 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">货币政策</span>
+                                <span class="source-tag">Bloomberg Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.2 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.5</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.7</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bloomberg.com/news/articles/2026-11-29/bond-traders-look-to-jobs-data-for-clues-on-fed-s-rate-hike-path" target="_blank">债券交易员聚焦就业报告，以研判美联储后续利率路径 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：就业数据决定美联储利率路径，是美债收益率与美元短期核心变量</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>债券市场将本周就业报告视为判断美联储利率路径的关键依据，重点关注非农新增、失业率与平均时薪增速；利率期货与掉期市场据此调整对会议加降息概率的定价，前端收益率对数据偏离高度敏感。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>美联储在通胀回落与就业韧性间权衡，强调数据依赖；债券多头押注就业降温以打开降息空间；股票投资者希望软着陆；美元多头依赖利差优势；财政部关注长端融资成本与付息压力。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>就业数据成为短端利率与期限溢价的分水岭：若薪资黏性超预期，降息预期后移，长端收益率上行叠加期限溢价扩张，抬升全球美元融资成本并压缩新兴市场政策空间；若就业明显走弱，曲线陡峭化交易占优，衰退定价先行，风险资产波动放大。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">2年期与10年期美债收益率、SOFR与联邦基金利率期货、美元指数DXY、黄金、纳斯达克成长股</span>
+                            </div>
+                            <div class="market-logic">数据强弱通过利率预期路径直接重定价贴现率：就业强则短端上移、美元走强，压制黄金与高估值成长股，金融股受益于净息差；就业弱则收益率下行、曲线陡峭，成长股反弹而银行股承压。事件前后流动性下降放大跨资产相关性，美元与黄金常呈镜像波动</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Bond Traders Look to Jobs Data for Clues on Fed’s ...</span>
+                            <span>Sun, 29 Nov 2026 20:00:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">资本市场</span>
+                                <span class="source-tag">Bloomberg Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.2</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.0</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.5</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bloomberg.com/news/articles/2026-11-29/blackrock-japan-upbeat-on-jgbs-as-global-buyers-eye-lofty-yields" target="_blank">贝莱德日本团队看好日债，高收益率吸引全球买家入场 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：日债收益率上行或重构全球久期定价与日元套利资金流向</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>贝莱德日本团队认为日本国债收益率上行将吸引全球投资者参与这一全球最大债券市场之一，超长端收益率已升至历史区间上沿；日本央行逐步退出超宽松政策，寿险与银行对久期的配置需求与外资流入形成新的供需均衡。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>日本央行寻求政策正常化并避免债市失序；财务省关注付息成本与发行结构；日本寿险与银行在收益率上行中重估久期配置；全球债券基金以对冲后收益比较美债与欧债；日元套利交易者关注融资成本抬升。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>日债收益率抬升改变日本资金全球配置的相对价格，寿险与GPIF类资金回流本土的边际倾向增强，可能减少对美债、欧债与海外信贷的需求，推升全球期限溢价；同时抬高日元融资成本，压缩套利交易空间，构成跨境流动性收缩的潜在渠道。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">日本10年期与30年期国债期货、USD/JPY、美国10年期国债收益率、全球综合债券基金、日元套利相关风险资产</span>
+                            </div>
+                            <div class="market-logic">对冲后日债收益率相对美债的吸引力提升，边际上分流海外久期需求，对美债长端形成上行压力并推高全球期限溢价；USD/JPY因利差收窄与回流预期承压走低，套利交易平仓引发风险资产去杠杆。若央行购债缩减节奏温和，则仅是估值重定价而非流动性冲击</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: BlackRock Japan Upbeat on JGBs as Global Buyers Ey...</span>
+                            <span>Sun, 29 Nov 2026 21:00:00 GMT</span>
+                        </div>
+                    </div>
+            </div>
+
+            <!-- 第二板块：计算技术与开源前沿观察 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">计算技术与开源工程前沿</span>
+                    <span class="section-code">[SEC-02 / COMPUTING & OPEN SOURCE]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">系统安全</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>9.0</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.8</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.2</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://arxiv.org/abs/2611.27425" target="_blank">TrojanMaxxing：基于权空间编程对视觉语言模型实施一次性后门植入 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：权空间编程一击植入VLM后门，直击多模态模型供应链安全</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该方法放弃传统数据投毒与微调路径，直接在权重空间做程序化改写，将触发器—目标行为映射编码进参数，实现对视觉语言模型的一次性后门植入，属于模型权重层面的攻击范式。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>突破数据投毒需控制训练管线、成本高且易被数据审计发现的瓶颈；一次前向批量修改即可植入且不改变正常输入下的输出分布，使常规评测集与困惑度检测难以察觉，显著降低攻击门槛。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注点由数据集溯源转向权重完整性校验与模型指纹，模型分发的供应链信任模型被重估；权重签名、差分检测与推理期探针成为新的工程壁垒，开源权重市场的默认信任假设被削弱。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">Hugging Face等开放权重模型市场、AI安全与模型验证初创公司、MLOps与模型注册表工具链</span>
+                            </div>
+                            <div class="market-logic">后门可低成本植入将迫使企业采购权重验证与推理防护，安全预算向模型层迁移，利好AI安全厂商与合规审计服务；开放权重分发信任折价上升，部分需求回流至封闭API与私有部署，抬升自托管与私有化部署基础设施的估值</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50689903" target="_blank">项目原帖: TrojanMaxxing: One-shotting VLM backdoors wit...</a>
+                            <span class="stat-badge">178 ★/pts &nbsp;|&nbsp; 66 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI推理系统</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.3 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>7.6</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.8</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://github.com/google-antigravity/antigravity-cli/issues/1890" target="_blank">谷歌Antigravity ACP自定义代理被指每token消耗四倍配额 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：智能体调用配额四倍放大，暴露AI开发平台计量与成本护城河</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>争议集中在智能体客户端协议ACP的计量层：custom-agent路由下同一token被按多倍配额计费，反映代理编排、工具调用与上下文重放的资源消耗在平台侧被隐含放大，属于推理计量与调度范式的透明度问题。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>暴露现有AI开发平台在代理模式下的成本归因缺陷——开发者无法从界面判断实际token与算力消耗，缺乏前缀缓存、上下文裁剪与本地代理旁路等手段，导致配额预算失控与单位任务成本不可预测。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区焦点从模型能力转向计量透明与可移植性，开发者倾向本地代理、统一网关与自托管推理以夺回成本控制权；平台若维持不透明计费，将加速向兼容层与开源编排框架迁移，代理协议的标准化博弈升温。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">Google Cloud与Antigravity平台、Anthropic与OpenAI API定价、Cursor类开发工具、开源代理编排框架与推理网关</span>
+                            </div>
+                            <div class="market-logic">计费不透明削弱平台黏性与定价权，用户以迁移威胁压低单位token毛利，推动价值向统一计量网关与自托管推理迁移；透明计费方获得开发者信任溢价，平台竞争从模型能力转向成本可预测性与生态锁定</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50686688" target="_blank">项目原帖: Google Antigravity ACP using &#34;custom-agent&#34; c...</a>
+                            <span class="stat-badge">578 ★/pts &nbsp;|&nbsp; 291 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">系统安全</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.9 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>6.6</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.2</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.expressvpn.com/research/2billion-credentials-exposed" target="_blank">近20亿条登录凭证在可公开访问数据库中泄露 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：近20亿凭证公开暴露，凸显密钥治理与凭据轮换硬需求</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>事件核心为未设鉴权的公开可访问数据存储中聚合了近20亿条账号密码组合，典型来源于信息窃取日志与撞库料，暴露的是凭据生命周期管理、密钥轮换与暴露面扫描的体系性缺陷。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>相比单点漏洞，该事件揭示凭据复用与静态密码体系的系统性风险，验证了密钥集中托管、自动轮换、泄露情报联动与无密码认证在生产环境中的降本增效价值，可将撞库成功率压至可控区间。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注从边界防护转向身份为新的安全边界，密码泄露情报、通行密钥与短期令牌成为默认实践；凭据扫描已从可选合规项变为CI/CD必备关卡，身份安全厂商的检测数据网络效应构成新壁垒。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">身份与访问管理厂商、密钥管理服务、通行密钥与无密码认证赛道、网络保险定价</span>
+                            </div>
+                            <div class="market-logic">大规模泄露提升企业身份安全预算与轮换频次，利好IAM、密钥管理与泄露情报服务订阅收入；认证方式加速向通行密钥迁移，重构传统密码与MFA供应链；保费与承保标准收紧，使安全投入不足的中小企业融资与合规成本上升</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50690043" target="_blank">项目原帖: Nearly 2B credentials exposed in a publicly a...</a>
+                            <span class="stat-badge">166 ★/pts &nbsp;|&nbsp; 78 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI基础研究</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.8 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>9.0</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.6</span> &nbsp;•&nbsp; 
+                            工程落地:<span>6.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://github.com/zkpstandard/latticefrontier/commit/fc671dd0f4bb6ebe8156477cb852e426be9b2fe3" target="_blank">MIT密码学研讨会设专场解读Anthropic研究成果 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：MIT设专题解读Anthropic成果，密码学与对齐交叉议题受学界聚焦</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>密码学研讨会将前沿模型成果纳入可证明安全与可解释性框架讨论，尝试以密码学原语刻画模型行为保证、训练数据隐私与输出可验证性，属理论层面对模型可信性的形式化尝试。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>针对当前模型安全评估缺乏可证明保证的痛点，探索将经验性对齐结论转化为可验证命题，回应模型能力外推不可预测、评测可被针对性规避等结构性缺陷。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>学术与产业对模型可信性的评价语言从基准分数转向形式化保证，安全评测、可解释性与证明工具链或成下一代模型发布的门槛；大厂需将可验证性纳入模型卡与合规文档，安全研究人才竞争加剧。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">前沿AI实验室、模型评测与可解释性工具厂商、AI合规保险与审计服务</span>
+                            </div>
+                            <div class="market-logic">可验证安全若成为采购与监管要求，将抬高模型研发固定成本并强化头部实验室的合规护城河，利好具备安全研究积累的平台；中小模型厂商需外购评测与证明服务，价值向安全工具链与审计环节转移</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50692564" target="_blank">项目原帖: MIT cryptography workshop had a panel on &#34;Und...</a>
+                            <span class="stat-badge">191 ★/pts &nbsp;|&nbsp; 98 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">算力供应链</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.5 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>6.5</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.3</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://ailately.com/articles/chip-smuggling-route-to-china" target="_blank">四起联邦案件追踪9.74亿美元英伟达芯片与服务器流向中国 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：近十亿美元英伟达算力流向中国，出口管制合规成算力供应链核心约束</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>案件核心是高端GPU与整机服务器经第三方转运、虚假申报与空壳公司通道流入受管制市场，涉及出口管制分类、最终用户核查与供应链可追溯技术，而非单一算法突破。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>揭示算力管制在集装箱与经销层级的技术缺口：缺乏硬件级位置与归属验证、序列号追踪与经销商尽职调查，使受限算力可通过多层转运规避，倒逼可信计算与资产追踪机制落地。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>合规从法务事项升级为工程能力，服务器ODM与分销商需部署序列号级追踪与最终用户审查；灰色通道收窄将抬升中国算力获取成本，推动国产替代与海外转租算力模式并行，监管执法强度成为算力供给的实质变量。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">英伟达及服务器ODM供应链、中国算力租赁与国产AI芯片厂商、云厂商海外算力转租业务</span>
+                            </div>
+                            <div class="market-logic">执法趋严压缩灰色出货，短期对英伟达中国区收入构成折价，但降低监管尾部风险；第三方转运与转租受限抬升区域算力租金，利好拥有合规海外产能的云厂商与国产替代链。合规成本内部化将使分销环节利润率承压，行业集中度上升</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50690625" target="_blank">项目原帖: Four federal cases trace $974M in Nvidia chip...</a>
+                            <span class="stat-badge">177 ★/pts &nbsp;|&nbsp; 78 评论/分支</span>
+                        </div>
+                    </div>
+            </div>
+
+        </div>
+
+        <!-- 脚注 -->
+        <div class="footer">
+            多源聚合：CNBC Markets、Wall Street Journal、BBC World News、Hacker News、GitHub Trending。<br>
+            多维评级：宏观（地缘战略 / 市场敏感 / 结构外溢），技术（架构突破 / 商业重塑 / 工程落地）。仅供专业研判参考。
+        </div>
+    </div>
+</body>
+</html>
