@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 前沿学术研报</title>
+    <!-- KaTeX 数学公式渲染库 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+            onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --primary: #0f172a;
+            --secondary: #334155;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --accent: #2563eb;
+            --score-bg: #f8fafc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary);
+            line-height: 1.6;
+            margin: 0;
+            padding: 32px 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 32px 36px 24px 36px;
+            border-bottom: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        .header-meta {
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header-title {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+        }
+
+        .header-desc {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 36px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .stats-bar strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 36px;
+        }
+
+        .track-section {
+            margin-bottom: 44px;
+        }
+
+        .track-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .track-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+            margin-bottom: 22px;
+        }
+
+        .track-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .track-count {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .paper-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .paper-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .paper-title {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.4;
+            margin: 0 0 10px 0;
+        }
+
+        .paper-title a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .paper-title a:hover {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+        .paper-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.02em;
+        }
+
+        .badge-github {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            text-decoration: none;
+        }
+
+        /* 维度打分栏 (紧凑响应式设计，防止宽度撑爆) */
+        .score-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .score-item {
+            flex: 1 1 auto;
+            min-width: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 6px;
+            border-right: 1px solid #edf2f7;
+        }
+
+        .score-item:last-child {
+            border-right: none;
+        }
+
+        .score-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+
+        .score-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 1px;
+            white-space: nowrap;
+        }
+
+        /* 核心白话与输入输出定义模块 */
+        .tldr-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--primary);
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+            font-size: 14px;
+            color: var(--primary);
+            margin-bottom: 14px;
+            line-height: 1.6;
+        }
+
+        .io-box {
+            background: #fafafa;
+            border: 1px dashed var(--border);
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: var(--secondary);
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .io-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .io-label {
+            font-weight: 700;
+            color: var(--muted);
+            min-width: 75px;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            margin: 16px 0 8px 0;
+        }
+
+        .tech-list {
+            margin: 0 0 16px 0;
+            padding-left: 20px;
+            font-size: 13px;
+            color: var(--secondary);
+            line-height: 1.6;
+        }
+
+        .tech-list li {
+            margin-bottom: 8px;
+        }
+
+        .takeaway-box {
+            font-size: 13px;
+            color: var(--secondary);
+            background: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .figures-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 14px 0 18px 0;
+        }
+
+        .figure-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .figure-img-wrap {
+            background: #ffffff;
+            padding: 8px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+
+        .figure-img-wrap img {
+            max-width: 100%;
+            max-height: 320px;
+            height: auto;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        .figure-caption {
+            padding: 10px 12px;
+            font-size: 12px;
+            color: var(--secondary);
+            line-height: 1.45;
+            background: #f8fafc;
+            word-break: break-word;
+        }
+
+        .paper-links {
+            display: flex;
+            gap: 14px;
+            font-size: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .paper-links a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .paper-links a:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            padding: 24px 36px;
+            border-top: 1px solid var(--border);
+            background: #ffffff;
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 14px 36px 0 36px; font-size: 13px; color: var(--muted); background: #ffffff;">
+            <a href="../index.html" style="color: var(--accent); text-decoration: none; font-weight: 500;">&larr; 返回论文专区目录</a>
+            <span style="margin: 0 8px; color: var(--border);">|</span>
+            <a href="../../index.html" style="color: var(--muted); text-decoration: none;">知识门户总览</a>
+        </div>
+        <header class="header">
+            <div class="header-meta">前沿技术文献速递 &bull; GITHUB PAGES WEB VERSION</div>
+            <h1 class="header-title">AI 前沿学术研报</h1>
+            <p class="header-desc">自动驾驶感知 &bull; 端到端智驾 &bull; 世界模型 &bull; 具身智能 &bull; 后训练推理</p>
+        </header>
+
+        <div class="stats-bar">
+            <span>日期: <strong>2026-11-30</strong></span>
+            <span>今日精选: <strong>17 篇</strong></span>
+            <span>累计索引: <strong>1296 篇</strong></span>
+        </div>
+
+        <main class="content">
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">测试期训练 &amp; 推理扩展 (Test-Time Training / Scaling)</span>
+                    <span class="track-count">0 selected</span>
+                </div>
+
+                <div style="font-size: 13px; color: var(--muted); font-style: italic;">No new unique papers matched for this domain today.</div>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">后训练强化学习与机械可解释性 (Post-Training, RLHF &amp; Interpretability)</span>
+                    <span class="track-count">2 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33640v1" target="_blank">Sparse-to-Sparse Feature Learning for Cross-Layer Analysis and Steering</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ MBZUAI</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Masahiro Kaneko, Ayana Niwa, Timothy Baldwin</span>
+                        <span>arXiv ID: 2611.33640</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.6/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.9/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.3/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.2/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文核心是 SAE 跨层稀疏特征学习、特征引导与因果消融，属于机械可解释性赛道的核心问题，虽不涉及 RLHF/DPO 偏好优化，但与目标轨道中的 SAE、circuit analysis 高度契合。机构 MBZUAI 声誉较高，实验覆盖八个语言模型，并在匹配输出分布偏移下做干预评估，整体扎实。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>稀疏自编码器（SAE）是把大模型内部那团稠密的隐藏激活拆成一大袋稀疏特征，好比把混在一起的声音分轨成几个可单独命名的声道，但传统做法每层各拆各的，层与层之间没有明确对应关系。这篇论文提出 S2S：让第 t 层的稀疏特征去预测第 t+1 层的稀疏特征，也就是训练一个跨层转码器，把上一层特征翻译成下一层的稀疏特征；最后一层用输出分布损失固定，再从输出层往回逐层微调（反向链式）。核心直觉是让“对输出有用的信息”沿着稀疏特征通道一层层倒着回流，从而得到既能跨层对照分析、又能用来引导模型行为的特征表示。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>语言模型在给定 token 序列时各层残差流的隐藏状态，以及冻结的模型后续层和反嵌入矩阵。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>每层过完备稀疏特征向量、由特征重建的隐藏状态与输出分布，以及用于特征引导实验的方向和因果消融结果。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>每层用 TopK 稀疏转码器得到特征 $z^{(t)}=\mathrm{TopK}(W_{\mathrm{enc}}^{(t)}h^{(t)}+b_{\mathrm{enc}}^{(t)},K)$，再由解码器重建下一层状态，并按有符号激活值选特征以保持每个特征方向语义一致。</li>
+                        <li>两阶段训练：先以宽松稀疏度 $K_{\mathrm{pre}}$ 预训练预测下一层隐藏状态，末层用 $D_{\mathrm{KL}}(p_{\mathrm{orig}}\,\|\,p_{\mathrm{sparse}}^{(L-1)})$ 固定输出分布；再以更严格稀疏度 $K_{\mathrm{fine}}&lt;K_{\mathrm{pre}}$ 从输出层向输入层反向链式微调，使中间层特征直接预测下一层稀疏特征 $z^{(t+1)}$。</li>
+                        <li>评估在匹配输出分布偏移的预算下做特征干预，并用因果消融区分引导效应与稀疏通路重建效应，避免仅凭对应性指标判断跨层特征质量。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在八个语言模型上，S2S 的相邻层对应性强于匹配稀疏特征基线，并在 SST-2 与 TruthfulQA 的匹配 KL 干预评估与因果消融中给出更可靠的跨层分析与引导证据。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33640v1/method.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33640v1/method.png" alt="Figure 1: Overview of S2S’s backward chaining fine-tuning (Phase 2). Training proceeds sequentially from output to input layers. At each step, the transcoder at layer t t (shown in red with flame icons) is trained to predict the sparse features 𝐳 ( t + 1 ) \mathbf{z}^{(t+1)} of the next layer, while previously trained layers (shown in blue with snowflake icons) remain frozen." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: Overview of S2S’s backward chaining fine-tuning (Phase 2). Training proceeds sequentially from output to input layers. At each step, the transcoder at layer t t (shown in red with flame icons) is trained to predict the sparse features 𝐳 ( t + 1 ) \mathbf{z}^{(t+1)} of the next layer, while previously trained layers (shown in blue with snowflake icons) remain frozen.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33640" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33640v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33640v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.31640v1" target="_blank">Reward Basis Decomposition for Interpreting Preference Heterogeneity</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ Berkeley/CMU/哥大</span>
+
+                        <a href="https://github.com/RachelFreedman/RBD" target="_blank" class="badge badge-github">GitHub 开源</a>
+
+                        <span>发表日期: 2026-11-23</span>
+                        <span>作者: Mohamed I. Eldagla, Ifesi Onubogu, Prerana Rane et al.</span>
+                        <span>arXiv ID: 2611.31640</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.6/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.4/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">7.7/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.8/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接面向 RLHF 奖励模型的机械可解释性与偏好异质性，属于目标赛道核心问题，但侧重奖励模型解释而非策略后训练算法突破；机构为 Berkeley/CMU/Columbia 等强组合作，权威度较高但非单一顶级实验室主导。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>多用户奖励模型（给模型回答打分的“偏好裁判”）往往把大家共享的喜好和个体差异混在一个方向里，现有单头可解释性方法分不开。RBD 把每个用户的奖励权重拆成“总体共享项”和“个体偏差项”，于是得到一条群体共享奖励方向和每人自己的偏移方向；再用概念对齐（看方向与人类定义概念轴的余弦相似度）和稀疏自编码器（把高维激活拆成少量稀疏、可读特征）解释这些方向。核心直觉是：如果个体偏差真有用，去掉它应掉点，且合成数据里能恢复植入方向；但真实偏好数据上主要只看到一条共享方向在起作用。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>成对偏好数据（提示、优选回复、劣选回复、用户标识），经冻结基座奖励模型得到的回复嵌入差，以及用户划分与少样本适配预算。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>共享奖励方向、每用户奖励方向与权重、SAE/概念解释，以及留出偏好对的排序分数与准确率。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将低秩个性化奖励模型中的用户权重分解为 $w_u=\bar{w}+\delta_u$，用户奖励为 $r_u(x,y)=e(x,y)^\top V(\bar{w}+\delta_u)$，从而分离共享总体方向 $V\bar{w}$ 与个体方向 $V(\bar{w}+\delta_u)$。</li>
+                        <li>以 Bradley-Terry 成对似然联合优化 $V,\bar{w},\delta_u$，并分别对 $\|V\bar{w}\|^2$ 与 $\frac{1}{N}\sum_{u=1}^{N}\|V\delta_u\|^2$ 加岭惩罚，允许权重取负以表达用户间相反偏好。</li>
+                        <li>对共享/个体方向做概念对齐与稀疏自编码器分解，并用植入式合成控制、共享方向消融和少样本用户适配检验个体项是否携带可泛化信号。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        合成控制中 RBD 能恢复植入的用户方向，但在 PRISM 与 Community Alignment 上，去掉个体项后的共享方向与完整模型相比没有可靠留出准确率增益，表明单一批共享方向主导偏好。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.31640v1/figures/fig_rbd_flowchart.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.31640v1/figures/fig_rbd_flowchart.png" alt="Figure 1: Reward Basis Decomposition (RBD). Each user’s weights split into a population term w ¯ \bar{w} , fit to the shared population preferences, and a deviation δ u \delta_{u} , fit to user u u ’s pairs alone, so w u = w ¯ + δ u w_{u}=\bar{w}+\delta_{u} . All users share one reward basis V V (dashed), and user u u ’s reward is r u ​ ( x , y ) = e ​ ( x , y ) ⊤ ​ V ​ ( w ¯ + δ u ) r_{u}(x,y)=e(x,y)^{\top}V(\bar{w}+\delta_{u}) . This lets the shared direction V ​ w ¯ V\bar{w} and the per-user directions V ⁡ ( w ¯ + δ u ) V(\bar{w}+\delta_{u}) be analyzed separately." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: Reward Basis Decomposition (RBD). Each user’s weights split into a population term w ¯ \bar{w} , fit to the shared population preferences, and a deviation δ u \delta_{u} , fit to user u u ’s pairs alone, so w u = w ¯ + δ u w_{u}=\bar{w}+\delta_{u} . All users share one reward basis V V (dashed), and user u u ’s reward is r u ​ ( x , y ) = e ​ ( x , y ) ⊤ ​ V ​ ( w ¯ + δ u ) r_{u}(x,y)=e(x,y)^{\top}V(\bar{w}+\delta_{u}) . This lets the shared direction V ​ w ¯ V\bar{w} and the per-user directions V ⁡ ( w ¯ + δ u ) V(\bar{w}+\delta_{u}) be analyzed separately.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.31640v1/figures/fig_rank_panels.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.31640v1/figures/fig_rank_panels.png" alt="Figure 2: Held-out accuracy against rank, error bars one standard deviation over seeds. (a) Community Alignment, five seeds, with the base reward model at 0.6397 0.6397 . Pooled over K ≥ 5 K\geq 5 , RBD sits + 0.0301 ± 0.0040 +0.0301\pm 0.0040 above it and LoRe − 0.0320 ± 0.0046 -0.0320\pm 0.0046 below, a gap of + 0.062 +0.062 that is roughly fifteen times its own seed-to-seed spread. (b) The synthetic control, three seeds. RBD at K = 1 K=1 ( 0.8897 ± 0.0024 0.8897\pm 0.0024 ) already matches LoRe at K = 2 K=2 ( 0.8881 ± 0.0015 0.8881\pm 0.0015 ), which is what signed weights predict, and accuracy saturates by K = 4 K=4 ." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2: Held-out accuracy against rank, error bars one standard deviation over seeds. (a) Community Alignment, five seeds, with the base reward model at 0.6397 0.6397 . Pooled over K ≥ 5 K\geq 5 , RBD sits + 0.0301 ± 0.0040 +0.0301\pm 0.0040 above it and LoRe − 0.0320 ± 0.0046 -0.0320\pm 0.0046 below, a gap of + 0.062 +0.062 that is roughly fifteen times its own seed-to-seed spread. (b) The synthetic control, three seeds. RBD at K = 1 K=1 ( 0.8897 ± 0.0024 0.8897\pm 0.0024 ) already matches LoRe at K = 2 K=2 ( 0.8881 ± 0.0015 0.8881\pm 0.0015 ), which is what signed weights predict, and accuracy saturates by K = 4 K=4 .</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.31640" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.31640v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.31640v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">流匹配与视频生成基础模型 (Flow Matching &amp; Video Generation)</span>
+                    <span class="track-count">3 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34622v1" target="_blank">Beyond Pose Control: Anatomically Consistent Ultrasound Video Generation</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 慕尼黑工业大学 (TUM)</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Yue Zhou, Fangxu Han, Tony Danjun Wang et al.</span>
+                        <span>arXiv ID: 2611.34622</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">6.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.4/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文并非 flow matching/rectified flow 类生成范式，而是位姿条件视频扩散生成在医学超声上的机制创新，属于一致视频生成的应用型工作；TUM 与 Navab 实验室在医学视觉领域权威度高。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>这篇论文指出：超声视频生成若只给模型“探头位姿”（即探头在哪个位置、朝哪个方向看），模型在没扫过的区域会瞎编出不合理的解剖结构，回头重扫同一位置时又画得不一致。作者给生成器补上超声医生脑中的两类知识：一是“解剖先验”，从一群人的扫描数据里学出器官大致长什么样，用低秩高斯模型在潜空间（压缩后的特征空间）里表达，因此没扫到的地方也能给出合理估计，并随着已生成内容在线微调成这位患者的样子；二是“3D潜空间记忆”，按超声切片的物理几何把已生成的切片像搭积木一样叠成患者的三维体数据，再到新位姿处重新切一刀取特征，保证重访时看到的是同一套解剖。核心直觉是：位姿只回答“从哪看”，先验回答“没看过的地方大概长啥”，记忆回答“看过的地方之前是啥”。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>初始超声帧、统一解剖坐标系下的探头位姿序列（每帧成像平面的三维坐标）、人群数据构建的解剖先验、在线累积的三维潜空间记忆。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>按目标位姿逐块生成的超声视频帧序列，并保持未扫描区域的解剖合理性与重访区域的一致性。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>解剖先验把训练受试者的潜空间帧按位姿复合为体积 $V$，拟合低秩高斯模型 $V=\mu+B\alpha+\epsilon$；生成时先验初始化为 $\mathcal{A}=\mu$，再以记忆为证据对模态系数做贝叶斯后验更新 $\mathcal{A}\leftarrow\mu+B\hat{\alpha}$。</li>
+                        <li>三维记忆为每个体素维护特征和 $F$ 与观测计数 $W$，按 $F(\xi)\leftarrow F(\xi)+z(u,v)$、$W(\xi)\leftarrow W(\xi)+1$ 复合生成切片，并以 $\mathcal{M}=F/W$ 求平均特征，使重访区域被平均而非覆盖。</li>
+                        <li>生成每块时用重采样算子 $\mathcal{R}(\mathcal{M},P(u,v))$ 与 $\mathcal{R}(\mathcal{A},P(u,v))$ 读取目标位姿处的记忆和先验；记忆与位姿同视频潜变量拼接注入，先验以残差方式加入 Transformer 块，条件分布为 $p_\theta(X^{(k)}\mid X_{\mathrm{ctx}},c_{\mathcal{P}},c_{\mathcal{M}},c_{\mathcal{A}})$。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在甲状腺、肾脏、腰椎三个器官上，该方法在 FID/FVD、重访 PSNR/LPIPS、姿态跟随比和专家盲评上整体优于 CameraCtrl、WorldMem、CaM、Gen3C 等位姿条件与记忆增强基线。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34622v1/pipeline.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34622v1/pipeline.png" alt="Figure 2 : Method overview. (a) Each chunk is conditioned on reslices of the 3D memory ℳ \mathcal{M} and prior 𝒜 \mathcal{A} at its target poses ; the generated frames then update both volumes. A memory reslice may be empty ( ∅ \varnothing ) or partially filled, with a mask marking where it is valid; the prior is defined everywhere. (b) Memory and pose are concatenated with the video latent and patch-embedded; the prior is added as a residual." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Method overview. (a) Each chunk is conditioned on reslices of the 3D memory ℳ \mathcal{M} and prior 𝒜 \mathcal{A} at its target poses ; the generated frames then update both volumes. A memory reslice may be empty ( ∅ \varnothing ) or partially filled, with a mask marking where it is valid; the prior is defined everywhere. (b) Memory and pose are concatenated with the video latent and patch-embedded; the prior is added as a residual.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34622v1/fig_posedev_follow.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34622v1/fig_posedev_follow.png" alt="Figure 3 : Pose following. Each method generates the original sweep and the same sweep shifted by Δ ​ x = 8 \Delta x=8 mm. Our anatomy (dot) moves with the probe; Gen3C stays at the original position." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 3 : Pose following. Each method generates the original sweep and the same sweep shifted by Δ ​ x = 8 \Delta x=8 mm. Our anatomy (dot) moves with the probe; Gen3C stays at the original position.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34622" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34622v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34622v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34435v1" target="_blank">Most of the Way There: Turning a Strong Video Prior into an Action-Conditioned World Model</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ UCSD/地平线机器人</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Zanyi Wang, Xia Chen, Liu Liu et al.</span>
+                        <span>arXiv ID: 2611.34435</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">5.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.6/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文将强视频生成先验轻量适配为动作条件世界模型，核心是高噪声训练分配与EEF30动作注入，属于视频生成基础模型向物理预测的扎实适配；但未提出新的流匹配或视频生成主干算法，且33B模型推理成本限制实时部署。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>论文要解决的是：现在视频生成大模型能生成“看着合理”的未来画面，但未必会真的按照机器人某个具体动作去演化。作者把33B视频生成先验冻结，只加极少量可训练参数，把动作信号接进生成过程，让模型从初始画面和动作序列预测未来视频。关键直觉是：动作造成的物体移动、接触和布局变化主要在高噪声去噪阶段就决定，低噪声阶段更多只是补画外观细节，所以把训练重点放在高噪声阶段，比设计复杂动作接口更管用。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>初始RGB观测图像或视频帧、可选文本指令、机器人动作序列（EEF30：双臂末端执行器相对/绝对位姿与夹爪命令，由命令关节经前向运动学转换）</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>未来多帧RGB视频序列，反映指定动作执行后的机器人交互与场景演化</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>冻结MiniMax H3的33B视频先验，仅训练rank-32 LoRA与零初始化AdaLN动作投影，可训练参数约114M（0.34%），通过 $\tilde{\mathbf{m}}_{\ell,t}=\mathbf{m}_\ell(\sigma)+W_\ell \mathbf{a}_t$ 将动作残差注入既有调制通路。</li>
+                        <li>采用统一EEF30动作表示 $\mathbf{a}_t=[\Delta \mathbf{a}_t,\mathbf{a}^{\mathrm{abs}}_t]\in\mathbb{R}^{30}$，融合相对/绝对末端位姿与夹爪命令，并由命令关节前向运动学转换，避免未来实测状态泄漏。</li>
+                        <li>保持原flow-matching目标 $\mathcal{L}_{flow}$，将时间步采样偏向高噪声且改用均匀损失权重，使超过一半训练信号落在 $\sigma\ge0.9$；长时预测复用原生reference token自回归分块生成。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在WorldOracle五个赛道中Dianjing四项第一（AgiBot-Core 73.48、YAM-Core 70.71、Policy 64.25、YAM-Long 54.76），AgiBot-Long 56.43第二，并显著优于Cosmos 3、DreamDojo和Ctrl-World等视频先验基线。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34435v1/teaser.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34435v1/teaser.png" alt="Figure 1 : Most of the way there: from rich video priors to action-grounded prediction. (a) Modern video generators exhibit rich visual and semantic capabilities acquired through large-scale pretraining. (b) Yet visually plausible interactions can still exhibit physical inconsistencies and do not guarantee faithful prediction of specific executions. (c) The zero-shot TI2V prior generates a visually plausible but action-inconsistent future, whereas Dianjing grounds its predictions in temporally aligned robot actions with only 0.34% trainable parameters, improving the episode-level SV from 31.99 to 76.74 and producing a prediction more faithful to the paired real-world execution." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1 : Most of the way there: from rich video priors to action-grounded prediction. (a) Modern video generators exhibit rich visual and semantic capabilities acquired through large-scale pretraining. (b) Yet visually plausible interactions can still exhibit physical inconsistencies and do not guarantee faithful prediction of specific executions. (c) The zero-shot TI2V prior generates a visually plausible but action-inconsistent future, whereas Dianjing grounds its predictions in temporally aligned robot actions with only 0.34% trainable parameters, improving the episode-level SV from 31.99 to 76.74 and producing a prediction more faithful to the paired real-world execution.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34435v1/method_compatible.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34435v1/method_compatible.png" alt="Figure 2 : Dianjing: minimal adaptation of a strong video prior for action-conditioned world modeling. Starting from an initial observation and native text conditioning, we retain the frozen video prior and introduce only 0.34% trainable parameters for action-conditioned rollout. (a) Shared EEF30: robot commands across embodiments are converted to a common, temporally aligned end-effector representation and injected through additive AdaLN residuals. (b) High-noise sampling: training emphasizes high noise levels to improve action-conditioned adaptation. (c) Native references: the clean latent tail of the generated past is passed to the next chunk through the pretrained reference pathway, without a specialized memory module." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Dianjing: minimal adaptation of a strong video prior for action-conditioned world modeling. Starting from an initial observation and native text conditioning, we retain the frozen video prior and introduce only 0.34% trainable parameters for action-conditioned rollout. (a) Shared EEF30: robot commands across embodiments are converted to a common, temporally aligned end-effector representation and injected through additive AdaLN residuals. (b) High-noise sampling: training emphasizes high noise levels to improve action-conditioned adaptation. (c) Native references: the clean latent tail of the generated past is passed to the next chunk through the pretrained reference pathway, without a specialized memory module.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34435" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34435v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34435v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34261v1" target="_blank">TORE: Token-Wise Taylor Order Selection via Decomposed Residual Error Estimation for Diffusion Acceleration</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 未注明机构</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Lei Tang, Baoquan Zhang, Yakun Zhang et al.</span>
+                        <span>arXiv ID: 2611.34261</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">5.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.3/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接面向扩散/流式图像与视频生成（FLUX.1-dev、Wan2.1）的推理加速，属于视频生成与 flow-based 生成模型的高相关工程算法，但核心是跳步外推加速而非新的流匹配或视频生成建模目标，故相关性未给满分；作者机构未提供，权威度按未知处理。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>扩散/流式图像与视频生成模型需要反复调用去噪网络，推理很慢。现有 token 级 Taylor 加速方法用浅层代理分数选阶数，但代理特征和最终要预测的全模型残差不一致，选出的阶数不一定能让真实预测误差最小。TORE 把全模型残差的 Taylor 外推误差拆成截断误差和有限差分导数误差，用缓存残差估计这两项，再为每个 token 预选误差最小的 Taylor 阶数。通俗说，就是跳过部分网络计算时，用历史残差做 Taylor 外推来近似未来残差，而阶数按真实预测误差来选，而不是按浅层代理来选。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>噪声潜变量或视频 latent、条件嵌入、当前去噪时间步、历史缓存的全模型残差与浅层代理特征，以及候选 Taylor 阶数集合。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>每个 token 的 Taylor 预测阶数、跳步后的残差与潜变量更新，最终生成图像或视频帧。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将全模型残差的 Taylor 外推误差写成截断误差与有限差分导数误差之和：$\hat{e}_i = \hat{e}_{trunc,i} + \hat{e}_{fd,i}$，并仅用缓存残差估计这两项，规避对未来真值残差的依赖。</li>
+                        <li>对每个 token 在候选阶数 $o_i$ 中选择使估计误差最小的阶数，再在后续跳步中按 token 外推残差 $\hat{r}_{t+1}^{(o_i)}$，缓解浅层代理分数与全模型残差目标不匹配。</li>
+                        <li>该机制可嵌入 FLUX.1-dev 与 Wan2.1 的去噪循环，通过减少全模型前向次数实现推理期加速。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在 FLUX.1-dev 与 Wan2.1 上分别实现 4.31 倍和 4.18 倍加速，同时保持较高生成质量与保真度。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34261" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34261v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34261v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">大模型推理与长上下文架构 (LLM Reasoning &amp; Architecture)</span>
+                    <span class="track-count">3 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33962v1" target="_blank">DLaR: Dynamic Stochasticity Control for Latent Reasoning in Large Language Models</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 苏州大学 / 明尼苏达大学</span>
+
+                        <a href="https://github.com/xiaocen-luo/DLaR" target="_blank" class="badge badge-github">GitHub 开源</a>
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Xiaocheng Luo, Peng Xu, Zaifu Zhan et al.</span>
+                        <span>arXiv ID: 2611.33962</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.0/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接研究 LLM 数学推理中隐空间推理与 GRPO 强化学习的探索机制，属于推理模型核心算法方向；但未触及长上下文架构、MoE、SSM 等主题，机构权威度中等且实验主要限于小模型数学评测，故综合分略低于相关性分。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>大模型做数学题时，通常是一个词一个词地“写”推理过程；而“隐空间推理”让模型不写离散文字，直接在连续的向量空间里打草稿，速度更快、表达更灵活。但这类方法要么完全确定性地推理，只能走一条路；要么在每一步都加入同样强度的随机扰动，结果既探索不充分，又容易把推理链打断。DLaR 的核心做法是分两层调节随机性：在 token 层，它用模型当前的“置信度”（对最高概率答案有多大把握）和“熵”（答案分布有多分散）融合成一个不确定性信号，据此判断当前该多探索还是多稳定；在训练层，它用“课程式衰减”让随机性从早期较大逐步降到后期较小，实现先广泛试探、后稳定收敛。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>数学题的自然语言 token 序列，以及模型在当前策略下产生的连续隐推理状态与每步词汇分布</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>每步隐推理的连续 token 嵌入与采样分布，以及最终答案的离散 token 序列</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将隐推理每步的词汇分布经 Gumbel-Softmax 扰动采样为连续嵌入 $\mathbf{E}_t=\sum_k \mathbf{z}_{t,k}\mathbf{e}_k$，在 GRPO 的 rollout 采样阶段保留探索能力。</li>
+                        <li>ASM 融合置信度 $c_t=\max_k \pi_{t,k}$ 与归一化熵 $h_t/\log|\mathcal{V}|$，得到步级扰动强度 $\tau_{\text{ASM}}^{(t)}=\alpha(1-c_t)+(1-\alpha)\frac{h_t}{\log|\mathcal{V}|}$：不确定时增大扰动，确定时减小扰动。</li>
+                        <li>TAST 按线性或余弦课程把基础随机性从 $\tau_{\text{start}}$ 衰减到 $\tau_{\text{end}}$，形成训练级由探索转向利用的层次化调度。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在四个同分布数学推理基准上，DLaR 在 Llama-3.2-1B 与 Qwen2.5-1.5B 上分别取得 27.9%/50.6% 与 46.8%/68.2% 的平均 Pass@1/Pass@8，优于 GRPO、Soft Thinking、LEPO 等基线，去掉 ASM 或 TAST 后平均性能明显下降。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33962v1/confidence_distribution.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33962v1/confidence_distribution.svg" alt="Figure 1 : Empirical motivation for dynamic stochasticity control. (a) Confidence remains uniformly high across latent steps. (b) Correct paths maintain higher entropy than incorrect ones. (c) Fixed perturbation causes semantic drift, while adaptive perturbation preserves coherence." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33962v1/entropy_curves.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33962v1/entropy_curves.svg" alt="Figure 1 : Empirical motivation for dynamic stochasticity control. (a) Confidence remains uniformly high across latent steps. (b) Correct paths maintain higher entropy than incorrect ones. (c) Fixed perturbation causes semantic drift, while adaptive perturbation preserves coherence." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33962v1/noise_comparison.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33962v1/noise_comparison.svg" alt="Figure 1 : Empirical motivation for dynamic stochasticity control. (a) Confidence remains uniformly high across latent steps. (b) Correct paths maintain higher entropy than incorrect ones. (c) Fixed perturbation causes semantic drift, while adaptive perturbation preserves coherence." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1 : Empirical motivation for dynamic stochasticity control. (a) Confidence remains uniformly high across latent steps. (b) Correct paths maintain higher entropy than incorrect ones. (c) Fixed perturbation causes semantic drift, while adaptive perturbation preserves coherence.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33962v1/our_model.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33962v1/our_model.png" alt="Figure 2 : Overview of the DLaR framework. The rollout stage samples trajectories with adaptive perturbation intensities, while the optimization stage computes unified gradients for both latent and discrete tokens. GRPO serves as the underlying RL framework." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Overview of the DLaR framework. The rollout stage samples trajectories with adaptive perturbation intensities, while the optimization stage computes unified gradients for both latent and discrete tokens. GRPO serves as the underlying RL framework.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33962" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33962v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33962v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33625v1" target="_blank">State Space Attention: Learning Context-Dependent Memory Retention</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ Harvard University</span>
+
+                        <a href="https://github.com/Ege-Cakar/State-Space-Attention" target="_blank" class="badge badge-github">GitHub 开源</a>
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Ege Çakar, Cengiz Pehlevan</span>
+                        <span>arXiv ID: 2611.33625</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">9.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.7/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.6/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.7/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接面向长上下文 Transformer 的 KV cache 线性增长问题，提出可学习的有界记忆保留机制，并沿用标准注意力读取，属于 LLM 长上下文架构的核心算法探索，作者来自 Harvard，权威度较高；但训练激活内存并非恒定、RULER 等任务仍与全注意力存在差距，因此工程与实验未给满分。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>标准注意力的 KV cache 会随上下文长度线性膨胀，导致长上下文推理的显存和算力开销持续增长。这篇论文指出，哪些历史信息值得保留应当由模型学习，而不是用固定规则决定，于是提出 State Space Attention（SSA）：把历史 token 切成块，只保留一个有固定上限的记忆集合，并用一个小型学习型打分器在每来一个新块时，对候选块和已有驻留块重新打分，淘汰最低分块；读取时仍然使用标准因果注意力。涉及的几个关键概念可以这样理解：“有界记忆保留”就是不管上下文多长，模型可读的历史规模都固定为 R 个 token；“软保留到硬驱逐”是指训练早期先允许模型按概率权重“软性”读取所有块，让有用的块先获得梯度信用，之后再切换到真正删除的离散策略；“recovery”是在训练时人为构造“这个块后面会被用到”的监督样本，教打分器提前识别哪些块未来有用。核心直觉是：记忆保留策略本身就是可学习的，并且能随新上下文动态修正。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>长文本 token 序列，按固定块大小切分后的 token ID、位置编码、当前局部窗口内容，以及此前保留下来的有界记忆块；训练阶段额外包含用于 recovery 的监督样本。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>下一 token 的概率分布以及生成文本；同时输出更新后的有界记忆集合、每个候选块/驻留块的保留分数，以及本步被驱逐的块。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将序列划为大小为 $C$ 的块，维护至多 $M$ 个驻留块和 $w$ 个局部窗口块，使可读预算 $R=(M+w+1)C$ 与总长度无关；读取端在可访问集合 $\mathcal{S}_t$ 上执行标准因果注意力，并加入槽位嵌入 $g_{\mathrm{slot}(k)}$ 以区分不同记忆槽。</li>
+                        <li>打分器是一个小型 Transformer，读取驻留块、候选块与窗口块的 token 嵌入（而非隐藏状态），为每块生成摘要 token，再经线性头得到保留分数；每次驱逐时对全部驻留块和候选块重新打分，淘汰最低分者。</li>
+                        <li>训练先做软保留 warmup，用生存权重 $\omega_c$ 以 $\log\omega_c$ 偏置的方式让块被软读取，再切换到硬驱逐并配合直通梯度与反事实反馈训练打分器；recovery 生成监督样本，为未来可能有用的块提供学习信号。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在 3072-token 的 cued copying 任务上，SSA 仅用 128-token 可读预算即达 98.70% 精确匹配，接近全注意力的 100%，而固定 drop-oldest 与随机驱逐仅 0.00% 与 2.86%；在多数长上下文检索任务上匹配或超过同等可读预算及约 4 倍预算的 Transformer，但 RULER 仍是其主要差距。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33625v1/images/bounded_state_snapshot.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33625v1/images/bounded_state_snapshot.png" alt="Figure 1: The bounded attention state at chunk step t t , for a toy configuration with M = 4 M=4 , w = 1 w=1 , and C = 4 C=4 . Top: the input, with each chunk colored by its role. Middle: the accessible set 𝒮 t \mathcal{S}_{t} , shared by all layers and heads. Bottom: the scorer rescores the candidate and the M M residents and evicts the lowest-scoring chunk (here chunk 5)." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: The bounded attention state at chunk step t t , for a toy configuration with M = 4 M=4 , w = 1 w=1 , and C = 4 C=4 . Top: the input, with each chunk colored by its role. Middle: the accessible set 𝒮 t \mathcal{S}_{t} , shared by all layers and heads. Bottom: the scorer rescores the candidate and the M M residents and evicts the lowest-scoring chunk (here chunk 5).</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33625v1/scorer.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33625v1/scorer.svg" alt="Figure 2: The scorer at one eviction decision, in the toy configuration of Figure 1 . Each resident and the candidate has a summary token, which a linear head maps to a keep score; the lowest is evicted." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2: The scorer at one eviction decision, in the toy configuration of Figure 1 . Each resident and the candidate has a summary token, which a linear head maps to a keep score; the lowest is evicted.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33625" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33625v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33625v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33468v1" target="_blank">Learning from Recurrence: Internalizing Depth-Induced Preferences in Looped Language Models</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ UW-Madison / Microsoft</span>
+
+
+                        <span>发表日期: 2026-11-24</span>
+                        <span>作者: Hui Chen, Joshua Elsdon, Can Goksen</span>
+                        <span>arXiv ID: 2611.33468</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.3/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.2/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文围绕循环深度架构与深度偏好回写，直接服务LLM推理架构与数学推理，属于目标轨道核心方向；机构为UW-Madison与Microsoft，实验覆盖六个数学推理基准并设匹配对照，故综合给较高分。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>循环语言模型就是把同一组Transformer层反复用几遍：同一个token被同一块多处理几次，这就是循环深度；不增加参数也能多算。作者发现，多循环几遍主要是在原本就靠前的候选词之间重新分配概率，偶尔才改首选词；于是把深循环生成的续写当成行为监督，只训练共享块在单次通过时学会深循环的偏好，称为preference write-back。核心直觉是让模型把多算几遍才得到的深度偏好内化到浅层执行里，从而提升数学推理准确率，且不需要参考答案或正确性过滤。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>文本token前缀序列（数学题题干与已生成步骤），经prelude得到隐藏表示并注入循环核心；训练时还使用同一前缀在不同循环深度下的下一词分布及解码续写作为自监督信号。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>每个位置的下一词概率分布及自回归续写文本；推理时可选择循环深度，得到浅层或深层执行结果。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>把预训练OLMo-2-1B切成prelude $P$、共享循环核心 $F_\theta$ 与coda $C$；每次pass计算 $s_i=F_\theta(A_\psi([s_{i-1};e]))$，参数在各pass间复用，输入注入保留原始表示 $e$。</li>
+                        <li>循环中间训练每步从Poisson-lognormal分布采样深度 $r\sim\pi_t$，并把均值 $\mu_t$ 逐步升到目标均值 $m\in\{4,8,32\}$，让同一核心适应可变深度。</li>
+                        <li>Preference write-back冻结更新前模型，用更深循环解码出的续写作目标，只训练共享块在单次pass下匹配深深度偏好，不用参考答案或正确性过滤。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在目标深度上，更新模型在全部六个数学推理基准上优于数据与token预算匹配的非循环对照，平均相对准确率提升最高达46.2%；GSM8K上仅在第2至4次pass使用更新块即可恢复几乎全部四pass增益。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33468v1/sections/figures/motivation-reweighting.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33468v1/sections/figures/motivation-reweighting.png" alt="Figure 1: Recurrence revises predictive preference. At a fixed prefix, successive recurrent passes redistribute probability among leading candidates, occasionally changing which continuation is preferred." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: Recurrence revises predictive preference. At a fixed prefix, successive recurrent passes redistribute probability among leading candidates, occasionally changing which continuation is preferred.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33468v1/sections/figures/framework.jpg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33468v1/sections/figures/framework.jpg" alt="Figure 2: Preference write-back. (a) The frozen model generates one greedy continuation per prompt at teacher depth r T r_{\mathrm{T}} , without reference answers or filtering. (b) These trajectories train only the shared recurrent core through a single pass ( r L = 1 r_{\mathrm{L}}{=}1 ). The updated core is reused at every pass." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2: Preference write-back. (a) The frozen model generates one greedy continuation per prompt at teacher depth r T r_{\mathrm{T}} , without reference answers or filtering. (b) These trajectories train only the shared recurrent core through a single pass ( r L = 1 r_{\mathrm{L}}{=}1 ). The updated core is reused at every pass.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33468" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33468v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33468v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">世界模型 &amp; WAM (World Models)</span>
+                    <span class="track-count">3 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34644v1" target="_blank">Motion Beyond Pixels: Learning Future Visual Representations for Object-Centric Dynamics</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ RoboScience / 哈工大深圳</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Chengzhi Zhao, Juelin Li, Zhennan Wang et al.</span>
+                        <span>arXiv ID: 2611.34644</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">9.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.3/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.7/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>核心贡献是在DINO表示空间中联合建模未来视觉表示与三维物体流，这属于对象中心世界模型，并在动力学建模机制上有实质突破，而非把技术挪到边缘场景。机构为RoboScience、哈工大深圳与新加坡国立大学等，非顶尖工业界实验室但研究基础扎实；实验覆盖仿真、真实与分布外场景，推理效率优势明显。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>现在的具身世界模型大多在“为重建RGB像素而优化”的潜空间里预测未来，这种空间不关心物体级的语义和几何，导致预测出来的物体运动不够准。这篇论文换了个预测目标：不预测像素，而是同时预测“未来的DINO语义特征”和“三维物体流”。所谓三维物体流，就是物体上每个采样点相对初始位置的三维位移，等于用点的移动来描述物体怎么动。为了让高维DINO特征能被扩散模型生成，作者先用DINO-VAE把它压成紧凑潜变量，做法是对时间做池化、对通道做压缩并加上KL正则。再用一个扩散Transformer同时去噪这两路输出；并刻意让视觉这一路先收敛，也就是采用非对称噪声日程，好让越来越清晰的未来语义反过来引导三维运动生成。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>初始观测的DINO视觉表示、目标物体初始三维查询点集，以及语言任务指令；逆动力学模式额外输入未来DINO序列，前向动力学模式额外输入未来三维物体流。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>未来DINO视觉表示序列，以及目标物体逐点的三维物体流序列，即各点相对初始位置的三维位移；也可只输出未来三维流或未来视觉表示。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>DINO-VAE对DINOv3-L的patch特征每4帧做注意力池化聚合，再用因果ViT将通道压缩至128维，训练目标为重建、token余弦一致与KL正则之和：$\mathcal{L}_{\mathrm{VAE}}=\mathcal{L}_{\mathrm{rec}}+\lambda_{\mathrm{cos}}\mathcal{L}_{\mathrm{cos}}+\beta\mathcal{L}_{\mathrm{KL}}$，使高维语义特征可被扩散建模。</li>
+                        <li>统一扩散Transformer以初始DINO表示、初始三维点集与语言指令为条件，用联合注意力同时预测未来视觉表示与三维物体流；三维流先按全局尺度归一化 $\tilde{F}_{t,p}=F_{t,p}/s_{\mathrm{flow}}$，以匹配扩散噪声量级。</li>
+                        <li>采用模态特定的非对称噪声日程，使视觉流在联合去噪中领先于三维流，从而用逐步细化的未来视觉表示引导物体运动生成；同一双向条件框架还支持视觉条件的逆动力学与流条件的前向动力学。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在WorldFlowBench的Sim7上达到ADE 0.0447 m、FDE 0.0768 m、PWT 0.5965，未见的RoboMind上ADE/FDE为0.0612/0.0980 m，明显优于WorldFlow的0.1346/0.2229 m，且仅需3步去噪、2.21 s推理。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34644v1/MotionRep-Teaser7.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34644v1/MotionRep-Teaser7.png" alt="Figure 1 : Future-state representation matters for 3D object flow generation. Pixel-based flow world models generate future RGB frames in appearance-oriented VAE latent spaces, emphasizing visual details over motion-relevant semantics and geometry. In contrast, MotionRep models future states in the DINO representation space, leveraging rich semantic and geometric information for more accurate 3D object flow generation with fewer denoising steps." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1 : Future-state representation matters for 3D object flow generation. Pixel-based flow world models generate future RGB frames in appearance-oriented VAE latent spaces, emphasizing visual details over motion-relevant semantics and geometry. In contrast, MotionRep models future states in the DINO representation space, leveraging rich semantic and geometric information for more accurate 3D object flow generation with fewer denoising steps.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34644v1/MotionRep-architecture5.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34644v1/MotionRep-architecture5.png" alt="Figure 2 : Overview of MotionRep. Given an initial RGB observation, 3D object query points, and a language instruction, MotionRep jointly generates future DINO representations and 3D object flow within a unified diffusion transformer. DINO-VAE compresses high-dimensional DINO features into compact visual latents, while modality-specific noise schedules enable asymmetric denoising, allowing progressively refined visual representations to guide 3D object flow generation." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Overview of MotionRep. Given an initial RGB observation, 3D object query points, and a language instruction, MotionRep jointly generates future DINO representations and 3D object flow within a unified diffusion transformer. DINO-VAE compresses high-dimensional DINO features into compact visual latents, while modality-specific noise schedules enable asymmetric denoising, allowing progressively refined visual representations to guide 3D object flow generation.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34644" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34644v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34644v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34509v1" target="_blank">Long-Horizon Planning with Latent World Models via Graph Anchors</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 达卡大学/阿德莱德大学/牛津</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Syed Nazmus Sakib, Abdul Monaf Chowdhury, Peizhen Li et al.</span>
+                        <span>arXiv ID: 2611.34509</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">6.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.5/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.0/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接针对潜世界模型在长程目标与接触操作中的规划失效，给出无训练图锚点规划器与可量化的失效诊断，属于世界模型规划机制层面的实质改进；但未提出新的世界模型或世界动作模型架构，主要机构为达卡大学，权威度中等。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>潜世界模型的做法是先把图像压成一个紧凑向量（潜空间），再在向量空间里预测执行某个动作后会变成什么样，从而不必在真实环境里反复试错。论文指出，用整张图像在潜空间里的距离来评判计划好坏存在两个问题：距离目标较远时，这个距离几乎不指向正确方向，接近随机；操作物体时，机械臂占据的像素远多于小物体，距离因此被机械臂主导，导致接触失败。作者提出完全免训练的 Graph Anchors：把模型自己的离线训练帧连成一张稀疏图，规划时不再直接瞄准远处终点，而是瞄准图上沿最短路径朝目标前进几跳的邻近帧（锚点），让它充当小目标，逐步向前推进。此外还加入两个小机制：切换轨迹段要额外代价，保证路线尽量沿真实记录过的连续转移走，防止“抄近路”跳到不相邻帧；打分时看规划展开序列中离锚点最近的那一刻，而不是只看最后一步，让动作序列能顺利穿过锚点。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>当前单目RGB观测图像、目标图像、离线无奖励轨迹数据（图像-动作块对），以及冻结的潜世界模型编码器与动力学预测器。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>闭环执行的动作块序列（每块五步环境动作）；每步执行后在新的观测上重新规划。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>冻结编码器与动力学预测器：$z_t=f(o_t)$、$\hat{z}_{t+1}=p(\hat{z}_t,a_t)$；用方向排序准确率 $\rho(h)=\Pr[\|z_u-z_g\|_2^2&lt;\|z_{u&#39;}-z_g\|_2^2]$ 检验潜距离能否指示真实进展。</li>
+                        <li>在离线训练帧上只构建一次稀疏图，边来自真实相邻转移；规划时沿最短路径取前方若干跳的邻近帧作为锚点，用近目标替代远处目标。</li>
+                        <li>引入轨迹段切换代价约束路径沿连续记录转移展开，并用最近接近评分 $\min_{1\le j\le H}\|\hat{z}_j-z_a\|_2^2$ 引导动作序列穿过锚点。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在最长400步目标上，Graph Anchors 把 LeWM 成功率从 PointMaze-Medium 的13%提升到85%、PointMaze-Large 的8%提升到87%、Push-T 的5%提升到71%，并超过多种离线策略与免训练世界模型规划器。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34509v1/fig1_column.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34509v1/fig1_column.svg" alt="Figure 1: A distant goal misleads the planner, while near targets on a recorded route guide it. (a) LeWM aims every plan straight at a goal 200 steps away and loses its way in the maze. (b) Graph Anchors aim each plan at a nearby node (orange) along the shortest route through the recorded data (light blue), and the exact same frozen planner reaches the goal." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: A distant goal misleads the planner, while near targets on a recorded route guide it. (a) LeWM aims every plan straight at a goal 200 steps away and loses its way in the maze. (b) Graph Anchors aim each plan at a nearby node (orange) along the shortest route through the recorded data (light blue), and the exact same frozen planner reaches the goal.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34509v1/fig2_method.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34509v1/fig2_method.png" alt="Figure 3: Graph Anchors turn one distant target into a sequence of nearby ones. (a) Encoded training frames are linked by directed temporal edges and local nearest-neighbour edges. (b) At each replanning step, the active anchor lies a few moves ahead along the shortest graph path to the goal. (c) CEM scores rollouts by their closest approach to the anchor, executes, and re-anchors from the new observation." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 3: Graph Anchors turn one distant target into a sequence of nearby ones. (a) Encoded training frames are linked by directed temporal edges and local nearest-neighbour edges. (b) At each replanning step, the active anchor lies a few moves ahead along the shortest graph path to the goal. (c) CEM scores rollouts by their closest approach to the anchor, executes, and re-anchors from the new observation.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34509" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34509v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34509v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34302v1" target="_blank">Co-World Model for Human-Video-to-Robot Transfer via Co-Constructed Shared Latent Dynamics</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 武汉大学 / Style3D</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Xuetao Li, Xuan Jiang, Chen Liu et al.</span>
+                        <span>arXiv ID: 2611.34302</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">7.3/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.6/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.2/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文以共享潜动力学为核心，做跨具身、动作条件的世界模型与零样本人视频到机器人迁移，属于目标赛道核心问题；但落点偏技能迁移与规划执行，通用世界模型架构突破有限。机构为武汉大学与 Style3D/中船 719 所，研究扎实但非国际顶级世界模型实验室。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>这篇论文想解决一个很实际的问题：人类第一视角视频又多又便宜，机器人轨迹却少又贵，但直接把人的手部动作搬给机器人时，手和机械臂的尺寸、关节、动力学都对不上，动作常常“看得懂却做不出”。CoWM 的做法是建一个“共享潜空间世界模型”：把人和机器人的画面都拆成两部分——与具体身体无关的“物体之间怎么摆、怎么变”的共享状态，以及各自身体专属的上下文；再学一个统一的动力学模型，专门预测“在当前物体状态下施加某个动作，物体会变成什么样”。关键在于它不比较关节角度像不像，而是比较动作对物体造成的效果是否一致（论文里叫效应交换和动作敏感性约束），用效果把两边动作绑到同一个坐标系里。执行时用一个“相位感知滚动时域控制器”：先估计人类演示进行到哪一步，再把推断出的人类动作先验投影到机器人真正做得到的动作分布上（动作支撑密度），并把潜空间里的预测翻译成可执行的机器人指令，每隔一小段就重新规划一次。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>训练：成对但不同步的人类第一视角 RGB 与手部轨迹、机器人 RGB、本体感知与 7 维末端执行器指令；测试：一段未见过的第一视角人类演示视频（无配对机器人轨迹）。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>共享潜空间中的未来物体状态与动作效应预测，以及解码得到的机器人 7 维末端执行器指令序列。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>观测分解为共享物体关系状态 $s_t$ 与具身私有上下文 $p_t^e$：只有 $s_t$ 和共享动力学 $D_s$ 跨人类与机器人共用，私有量保留传感、形态与可执行控制信息，不强行对齐。</li>
+                        <li>以物体效应约束对齐潜动作 $u_t^e$：在状态 $s_t$ 下比较预测效应 $\delta(s_t,u_t)=Q_s^{\rm obj}(D_s(s_t,u_t))-Q_s^{\rm obj}(s_t)$，通过效应交换与动作敏感性目标，使动作按对物体的作用而非运动学轨迹匹配。</li>
+                        <li>测试时用相位感知滚动时域控制器估计演示进度，将人类动作先验投影到机器人动作支撑密度，在 $\mathcal{Z}_{\rm co}$ 中规划并解码为机器人指令。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在 30 个 LIBERO 任务与两个真实机器人平台的零样本迁移中，CoWM 在成功率与终端误差上优于直接重定向、Phantom、ACT、Diffusion Policy、MimicPlay、Track2Act、LAD 与 UniSkill，且跨平台不调参，消融验证共享潜动力学与相位规划各自有效。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34302v1/teaser.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34302v1/teaser.png" alt="Figure 1: Human-video-to-robot zero-shot transfer with the Co-World Model. Given a single unseen human demonstration (top film strip), the robot reasons in a co-constructed latent space where human and robot latent actions are bound to a shared latent world model by their predicted object effects, and grounds the induced plan into executable commands on its own embodiment (bottom film strip), acquiring the skill after watching the person once." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1: Human-video-to-robot zero-shot transfer with the Co-World Model. Given a single unseen human demonstration (top film strip), the robot reasons in a co-constructed latent space where human and robot latent actions are bound to a shared latent world model by their predicted object effects, and grounds the induced plan into executable commands on its own embodiment (bottom film strip), acquiring the skill after watching the person once.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34302v1/pipeline.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34302v1/pipeline.png" alt="Figure 2: Overview of the Co-World Model. Training (bottom): a frozen tracker with DINOv2 features factorizes paired yet unsynchronized human and robot streams into a shared object-relation state 𝐬 t \mathbf{s}_{t} with embodiment-private contexts 𝐩 h , 𝐩 r \mathbf{p}^{h},\mathbf{p}^{r} (Eq. ( 2 )), while motion encoders map both streams into common latent actions 𝐮 h , 𝐮 r \mathbf{u}^{h},\mathbf{u}^{r} (Eq. ( 3 )). The shared transition D s D_{s} (Eq. ( 13 )) yields predicted object effects δ ⁡ ( 𝐬 , 𝐮 ) \delta(\mathbf{s},\mathbf{u}) (Eq. ( 1 )), which the effect-swap loss (Eq. ( 15 )) matches across embodiments while the action-sensitivity margin (Eq. ( 16 )) separates different-effect actions. Test (top): given a single unseen human video, phase tracking (Eq. ( 33 )) selects the human action prior U h U^{h} , a residual proposal corrects it with the robot state (Eq. ( 27 )), and receding-horizon CEM planning (Eq. ( 39 )) under the DP action-support density p den r p_{\rm den}^{r} converts the shared latent evolution into executable commands, yielding zero-shot skill transfer." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2: Overview of the Co-World Model. Training (bottom): a frozen tracker with DINOv2 features factorizes paired yet unsynchronized human and robot streams into a shared object-relation state 𝐬 t \mathbf{s}_{t} with embodiment-private contexts 𝐩 h , 𝐩 r \mathbf{p}^{h},\mathbf{p}^{r} (Eq. ( 2 )), while motion encoders map both streams into common latent actions 𝐮 h , 𝐮 r \mathbf{u}^{h},\mathbf{u}^{r} (Eq. ( 3 )). The shared transition D s D_{s} (Eq. ( 13 )) yields predicted object effects δ ⁡ ( 𝐬 , 𝐮 ) \delta(\mathbf{s},\mathbf{u}) (Eq. ( 1 )), which the effect-swap loss (Eq. ( 15 )) matches across embodiments while the action-sensitivity margin (Eq. ( 16 )) separates different-effect actions. Test (top): given a single unseen human video, phase tracking (Eq. ( 33 )) selects the human action prior U h U^{h} , a residual proposal corrects it with the robot state (Eq. ( 27 )), and receding-horizon CEM planning (Eq. ( 39 )) under the DP action-support density p den r p_{\rm den}^{r} converts the shared latent evolution into executable commands, yielding zero-shot skill transfer.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34302" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34302v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34302v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">具身智能 &amp; VLA (Vision-Language-Action)</span>
+                    <span class="track-count">3 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34750v1" target="_blank">SOLVE: Sparse, Ordered Keyposes Make LLM Agents Versatile and Efficient Robot Manipulator</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 清华电子系 &amp; NVIDIA</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Xiang Li, Hongyu Zhou, Ya-Li Li et al.</span>
+                        <span>arXiv ID: 2611.34750</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.3/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.9/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文正落在具身智能与机械臂操作策略层面，直接以冻结多模态大模型作为 embodied agent 输出 6 自由度末端动作，并用实证数据支撑稀疏关键位姿可压缩遥操作演示、配合自进化笔记机制，属该赛道有实质机制贡献的工作；但其核心是免训练的 LLM 规划加经典运动规划器混合范式，并未训练视觉-语言-动作联合模型或提出新的 VLA 网络结构，故在 VLA 核心算法突破维度上需适度扣分。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>论文针对 LLM 智能体操控机械臂的三个痛点：每一步都要调用大模型导致推理成本极高、输出逐帧稠密动作既冗余又难学、且依赖大量专用工具。核心直觉来自一项实测——人类遥操作演示本身极其「稀疏」：一段抓取或放置往往横跨几十到上百个稠密动作，但只要允许直线插值，用 5 至 6 个关键位姿即可把误差压在 2 厘米 / 10 度以内，DROID 真实数据中一条 episode 中位数仅需 13 个。所谓关键位姿 (keypose)，就是末端执行器要到达的一个目标路标，包含位置、朝向、夹爪开合以及可选的加减速斜坡；模型每次只写出一条稀疏有序的关键位姿序列，中间运动交给不含学习的运动规划器插值执行，执行完回灌新观测再决定下一步。为把路标落到真实三维空间，模型不预测稠密深度，而是主动「点几个像素」向工具索取世界坐标（稀疏度量查询），工具沿极线做双目三角化——已知两个相机位置后，一个像素在另一图上的对应点必然落在一条直线上，只沿该线搜索即可反推三维点——并附带来源标签说明该深度有多可信；模型还能从多次 rollout 中反思、蒸馏出几条文字规则写进提示词，在完全不更新权重的情况下越用越准。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>语言任务指令；多视角 RGB 图像（第三人称头相机与腕部相机，不提供稠密深度，但相机内外参已标定）；机械臂当前状态（抓取点 6 自由度位姿、夹爪开合度）；上一轮工具调用返回的执行反馈与失败信息；可选的少量像素查询（相机编号加像素坐标）与文字经验笔记。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>每次模型调用输出唯一一个工具调用，核心是 move_eef：一条有序的稀疏 6 自由度末端执行器关键位姿序列（世界坐标位置、俯仰滚转偏航朝向、夹爪开合度、可选加减速斜坡步数，单次上限 5 个关键位姿），交由运动规划器插值为关节指令执行；其余输出包括指定像素对应的三维世界坐标查询请求、等待、放弃，以及离线阶段的文字经验规则更新。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>把动作接口从稠密逐帧控制改写为稀疏有序关键位姿 $k^{a}=(\mathbf{p}^{a},\boldsymbol{\theta}^{a},g^{a})$ 构成的序列 $\mathcal{K}=(k_{1},\dots,k_{n})$ 且 $n\le n_{\max}=5$，采用绝对目标而非增量、到达后再触发夹爪动作、由模型自选加减速斜坡，执行器按每段不超过 5 厘米与 $20^{\circ}$ 切分后交运动规划器求关节路径，段不可达即提前终止并回报失败关键位姿供重规划。</li>
+                        <li>稀疏度量查询工具 $\Phi(Q;o_{t})=\{(X_{j},\sigma_{j})\}$ 只对模型主动指定的少量像素做极线约束下的双目三角化，用平面诱导的图像块重投影形变配合归一化互相关打分来应对头相机与腕相机的剧烈视角和尺度差，输出世界坐标及来源置信标签 $\sigma_{j}\in\{\text{triangulated},\text{monocular},\text{stereo}\}$，噪声交由模型自行权衡。</li>
+                        <li>免训练自进化：在 $R=5$ 次 rollout 上生成笔记集并合并 $RS=15$ 条轨迹经验，蒸馏出至多 $L=5$ 条不超过 70 词的文字规则注入 $E$，与可选任务指南 $G$、历史 $h_{m}$（仅保留最近两帧图像）共同条件化冻结模型 $z_{m}\sim\pi(\cdot\mid \ell,G,E,h_{m})$，实现无梯度更新的任务级适应。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        RoboLab 120 任务上以 84.5% 成功率大幅超越最佳基线 SenseNova-RoboRSI 的 57.1%，RoboDojo 达 74.5%，平均每 episode 仅 1.7 美元（比稠密控制智能体低 12 倍），真实 UR12e 上 16 个零样本任务取得 88%（75/85）成功率。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34750v1/fig2_framework_v3.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34750v1/fig2_framework_v3.png" alt="Figure 2 : Overview of SOLVE. At each call, the multimodal LLM agent queries a few pixels, which return depth through epipolar matching across cameras or monocular depth estimation, and writes an ordered sequence of several absolute keyposes that an executor follows along straight lines. Offline, the agent reflects on its own rollouts, and the lessons are merged into general rules for self-improvement." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Overview of SOLVE. At each call, the multimodal LLM agent queries a few pixels, which return depth through epipolar matching across cameras or monocular depth estimation, and writes an ordered sequence of several absolute keyposes that an executor follows along straight lines. Offline, the agent reflects on its own rollouts, and the lessons are merged into general rules for self-improvement.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34750v1/fig_keypose_cap_v2.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34750v1/fig_keypose_cap_v2.svg" alt="Figure 6 : Keyposes per call. (a) Success rate and (b) model calls per episode against the keyposes allowed per move_eef call." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 6 : Keyposes per call. (a) Success rate and (b) model calls per episode against the keyposes allowed per move_eef call.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34750" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34750v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34750v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34741v1" target="_blank">ELMO: Emergent Representations In Imitation Learning Via Dynamic Hierarchical Action Chunking</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 多伦多大学/Vector</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Jasper Gerigk, Yang Xu, Nicholas Rhinehart et al.</span>
+                        <span>arXiv ID: 2611.34741</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">9.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.7/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.8/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.9/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文属于具身智能与 VLA 核心轨道，围绕语言条件操作策略、动态分层动作分块和流匹配动作生成提出端到端机制，并在仿真、鲁棒性基准与真实双臂机器人上验证；不足是 VLM 与分层推理带来实时性和大规模泛化压力。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>这篇论文要解决两个问题：用均方误差训练时，所有动作都被同等对待，轨迹里“伸手、抓取、抬起”这类阶段结构会被抹平；现有潜动作模型又把动作块压成只表示“往下动”之类的运动码，学不到“把积木拿起来”这种任务意图。ELMO 的做法是让模型自己决定何时切换行为阶段，把轨迹切成变长片段，并端到端联合训练高层 VLA 规划器和低层动作解码器，使中间潜码变成绑定当前场景的任务语义码。通俗说，高层只在关键时刻更新“现在要干什么”，低层每一步都结合最新视觉反馈输出具体动作，从而兼顾长程意图和反应式操作。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>多视角 RGB 图像（静态相机与腕部相机）、机器人本体感知状态、语言指令及历史观测序列</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>未来动作窗口，即一段连续控制动作（末端位姿增量与夹爪命令等），以滚动时域方式持续输出</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>用残差 GRU-MLP 状态编码器维护低层隐状态，路由器按相邻状态投影余弦不相似度 $p_t=(1-\cos(W_q h_t^E,W_k h_{t-1}^E))/2$ 判断是否触发新分块，阈值 0.5 形成变长行为段。</li>
+                        <li>仅在分块边界 $\tau_k$ 调用 SmolVLM2 驱动的 VLA 规划器，经跨注意力融合多视角视觉与语言，再由因果 Transformer 生成语义码 $z_k$。</li>
+                        <li>动作解码器将当前有效语义码 $z_{k(t)}$ 与实时编码状态残差融合，交叉注意腕部相机，通过流匹配头 $v_\theta(X_t^u,u,h_t^D)$ 预测动作窗口 $A_t$，端到端联合优化动作与分块损失。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        在 LIBERO-Plus 上较同类方法提升 9.6 个百分点，CALVIN 平均任务长度提升 0.75，并在无捷径 Blocks 基准上达到 38.6% 成功率（基线均低于 5%）。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34741v1/method_router_visual3.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34741v1/method_router_visual3.svg" alt="Figure 2 : ELMO architecture. At each timestep, the encoder encodes the observations and robot state as h t E h^{E}_{t} . Comparing it to h t − 1 E h^{E}_{t-1} , the router determines whether a chunk should start and the VLA should predict a new latent action using the observations and language. The current latent action along with wrist image and encoder state is used by the recurrent flow-matching decoder to predict actions." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : ELMO architecture. At each timestep, the encoder encodes the observations and robot state as h t E h^{E}_{t} . Comparing it to h t − 1 E h^{E}_{t-1} , the router determines whether a chunk should start and the VLA should predict a new latent action using the observations and language. The current latent action along with wrist image and encoder state is used by the recurrent flow-matching decoder to predict actions.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34741v1/tsne_blocks_teaser_overleaf.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34741v1/tsne_blocks_teaser_overleaf.png" alt="Figure 5 : t-SNE projections comparing latent representations of MINT [ 12 ] , EDAR [ 43 ] , and ELMO on Blocks. For MINT, we plot the single intent tokens. EDAR’s t-SNE structure is very close to that of raw actions and MINT’s structure shows no organization by task. ELMO shows clear organization by task. Representations overlap as both push and stack trajectories share similar approach subsequences." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 5 : t-SNE projections comparing latent representations of MINT [ 12 ] , EDAR [ 43 ] , and ELMO on Blocks. For MINT, we plot the single intent tokens. EDAR’s t-SNE structure is very close to that of raw actions and MINT’s structure shows no organization by task. ELMO shows clear organization by task. Representations overlap as both push and stack trajectories share similar approach subsequences.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34741" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34741v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34741v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.34675v1" target="_blank">RoboEvo$^2$: Recursive Robot Self-Improvement via Harness-Policy Co-Evolution</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 香港大学 / 浙大 等</span>
+
+                        <a href="https://github.com/kaiknower/RoboEvo2" target="_blank" class="badge badge-github">GitHub 开源</a>
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Chenzhi Liu, Jiehong Lin, Wei Huang et al.</span>
+                        <span>arXiv ID: 2611.34675</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">9.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.3/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.6/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.5/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>直击具身智能与VLA的核心命题——让VLA策略靠自主交互自进化，并提出harness与policy双向闭环与反事实偏好蒸馏内化纠错，属机制层实质突破而非边缘借用；机构为港大、浙大、南科大等扎实团队，实验覆盖LIBERO-PRO、RoboTwin C2R、跨本体与真机Unitree G1-D较充分；主要短板是强依赖昂贵的商用VLM编码智能体调用，实时性与落地成本受限。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>论文针对的核心矛盾是：VLA 策略执行快、但遇到训练分布外的陌生场景就频繁失败；而让大模型智能体现场&#34;想方案、写代码调机器人 API&#34;虽能救场，却每步都要反复推理试错，又慢又烧钱。作者的做法是让两者互相喂养、递归变强：把&#34;外挂工具架&#34;(harness，即一个会写代码的视觉语言模型智能体，自带可复用技能库、经验记忆和调用路由)当作老师，专门去救策略失败的那些回合，并沿三条路线并行找解法——纯改代码、代码+少样本示范提示(ICL，即从示教数据里抽一条样例塞进上下文，让模型照葫芦画瓢)、代码与策略分工协作。救成功后被验证的方案会沉淀成技能；更关键的是用&#34;反事实偏好蒸馏(CPD)&#34;把这份经验塞回策略的脑子里——对同一个起始状态，把&#34;改对的动作&#34;和&#34;原先做错的动作&#34;摆在一起做偏好对比，让策略学会偏向正确纠正，于是下次自己就会做、不再依赖外挂。策略变强后剩下的新失败又反过来指引工具架继续进化，如此闭环，全程不需要新增人类示教。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>多视角RGB图像、自然语言任务指令、机器人本体状态与历史动作序列；harness侧额外读入失败轨迹的观测-动作记录与执行反馈、技能库代码、经验记忆</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>策略输出末端执行器6自由度位姿增量与夹爪开合等底层动作序列；harness输出可执行的机器人控制程序（技能调用、子目标分配、代码与策略的交接条件）及更新后的技能库与记忆</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>递归双层进化：第$r$轮由策略$\pi_{\theta_r}$执行得到成功集$\mathcal{S}_r$与失败集$\mathcal{F}_r$，编码智能体对每个失败在Code / Code+ICL / Code+Policy三条支路独立搜索，按最小归一化抖动$J(\tau)$择优，再跨失败合并为候选harness $\widetilde{H}_{r+1}$。</li>
+                        <li>双向互馈：验证成功的程序-轨迹对与原始失败执行构成同初始状态的正负配对，用反事实偏好蒸馏（形如$-\log\sigma(\beta[\log\pi_\theta(a^{+}|s)-\log\pi_\theta(a^{-}|s)])$）让策略偏向成功纠正；策略变强后剩余失败再回流驱动harness搜索。</li>
+                        <li>带门控的版本选择：每轮在相同开发任务、初始状态与执行预算下比较standalone（纯策略）与hybrid（harness调度代码技能+策略）成功率，仅在提升时保留$(H_{r+1},\pi_{\theta_{r+1}})$以保证不退化。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        LIBERO-PRO上8轮进化使纯策略成功率从11.0%升至84.1%、混合模式从30.4%升至90.5%，同时API开销从430.63美元降至98.92美元；RoboTwin C2R仅用27.3%的训练数据即追平基线，真机Unitree G1-D混合成功率达95.0%。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34675v1/method_roboevo2.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34675v1/method_roboevo2.png" alt="Figure 2 : P2H and H2P evolution. (a) P2H: for each failure in ℱ r \mathcal{F}_{r} , the VLM coding agent retrieves memory, diagnoses the failure, and searches Code, Code+ICL, and Code+Policy routes in parallel; it keeps the verified solution with the lowest jerk J ⁡ ( τ ) J(\tau) and merges compatible changes into the skills L L , memory M M , and routing ρ \rho of H ~ r + 1 \widetilde{H}_{r+1} . (b) H2P: verified trajectories and same-state success/failure pairs update the policy with SFT, CPD, and EWC under failure-aware task sampling; the updated policy starts round r + 1 r{+}1 ." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : P2H and H2P evolution. (a) P2H: for each failure in ℱ r \mathcal{F}_{r} , the VLM coding agent retrieves memory, diagnoses the failure, and searches Code, Code+ICL, and Code+Policy routes in parallel; it keeps the verified solution with the lowest jerk J ⁡ ( τ ) J(\tau) and merges compatible changes into the skills L L , memory M M , and routing ρ \rho of H ~ r + 1 \widetilde{H}_{r+1} . (b) H2P: verified trajectories and same-state success/failure pairs update the policy with SFT, CPD, and EWC under failure-aware task sampling; the updated policy starts round r + 1 r{+}1 .</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.34675v1/coevolution_rounds.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.34675v1/coevolution_rounds.svg" alt="Figure 3 : Multi-round evolution. Standalone-policy and hybrid success rates improve on (a) LIBERO-PRO and (b) RoboTwin C2R, while per-round coding-agent API cost decreases." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 3 : Multi-round evolution. Standalone-policy and hybrid success rates improve on (a) LIBERO-PRO and (b) RoboTwin C2R, while per-round coding-agent API cost decreases.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.34675" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.34675v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.34675v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">端到端自动驾驶 (Autonomous Driving)</span>
+                    <span class="track-count">3 selected</span>
+                </div>
+
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33878v1" target="_blank">Off the Driven Path: Transferable Road Understanding in Driving VLAs</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ Stanford/Waymo</span>
+
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Lena Wild, Christian Helten, Katie Z Luo et al.</span>
+                        <span>arXiv ID: 2611.33878</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">7.8/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">9.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">8.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">9.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.4/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文面向端到端驾驶 VLA 与轨迹规划，提出 Road-KSU 评测框架和地理不相交划分，属于该赛道重要的诊断与监督工作；但主要贡献是评测/分析框架而非新的端到端规划器核心架构，因此相关性未给满分。机构含 Stanford、Waymo、KTH、NVIDIA 等，权威度高。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>这篇论文追问：端到端驾驶模型在没有高清地图时，究竟是真懂路口、车道和转弯规则，还是只记住了训练时走过的路。作者把高清地图和交通参与者标注自动转成以自车为中心的道路场景图：把路口、车道、红绿灯、行人等变成节点，把“我的车道通向哪个路口”“我是否受这个红绿灯控制”等关系变成边；再据此生成道路问答、道路描述和轨迹合规打分。随后用地理上完全不重叠的训练/测试划分，把“输出语言还是动作”与“地点见过还是没见过”交叉成四格评测，发现驾驶分数提高不等于在陌生道路上具备可迁移的道路理解，数据覆盖更多地点比在同一地点反复采集更能提升道路知识。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>多视角相机图像、自车运动历史（位置、朝向、速度）与导航指令；训练与评测阶段还可用高清地图、交通参与者标注和交通灯状态构建 Road-KSU 场景图，作为监督与评测真值。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>未来 5 秒的轨迹路点（以文本形式输出），以及可选的 Road-KSU 道路问答答案或任务导向的道路描述；评测输出包括语言准确率与基于地图的轨迹合规分数。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将高清地图、自车历史、交通参与者与交通灯状态构建为有向属性场景图 $G_0=\mathcal{B}(\cdot)=(V_0,E_0)$，通过锚定自车车道、扩展局部道路节点、建立拓扑/空间/功能边，把地图基元与自然语言道路概念对齐。</li>
+                        <li>在同一场景图上执行 KNOW、SAY、USE 三类探针：KNOW 生成道路视觉问答，SAY 生成任务导向的道路推理描述，USE 用地图几何与规则指标评估速度、转弯、停止等轨迹合规性。</li>
+                        <li>提出地理不相交训练/测试划分与答案均衡 VQA 协议，交叉“语言 vs 动作输出”和“熟悉 vs 陌生地点”，并用 Qwen3-VL-4B 微调出 RoadVLA-0、RoadVLA-SAY、RoadVLA-KNOW，以隔离不同监督目标的影响。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        NAVSIM 测试集中 95% 样本距训练样本 10 米以内，13 个已发表规划器在转弯处的分数随测试地点训练曝光增加而明显上升；地理不相交划分下动作性能主要在陌生转弯处退化，而语言道路问答在直路和弯道均下降；增加同地点数据提升陌生道路驾驶却不提升道路问答，扩大地点覆盖则相反。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_center.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_center.png" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_left.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_left.png" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_right.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/figures/method/assets/image_input_right.png" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/map_input.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/map_input.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/car.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/car.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/x1.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/x1.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/front_overlay.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/front_overlay.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/pittsburgh.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/pittsburgh.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/geographic_square.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/geographic_square.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/leaky_square.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/leaky_square.svg" alt="Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 1 : Overview of Road-KSU: HD maps and actor annotations are transformed into an ego-centric road graph, from which KNOW and SAY supervision and evaluation are derived. USE scores against the same map, and geographic splits control for place familiarity.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_L0.jpg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_L0.jpg" alt="Figure 6 : All KNOW question–answer pairs that our graph yields at one held-out geographic test location in Boston, from 35 of the 40 queries that produce a valid QA pair given the scene graph." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_F0.jpg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_F0.jpg" alt="Figure 6 : All KNOW question–answer pairs that our graph yields at one held-out geographic test location in Boston, from 35 of the 40 queries that produce a valid QA pair given the scene graph." loading="lazy" />
+                                </a>
+                                <a href="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_R0.jpg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33878v1/supplementary/figures/KNOW_qualitative/cam_R0.jpg" alt="Figure 6 : All KNOW question–answer pairs that our graph yields at one held-out geographic test location in Boston, from 35 of the 40 queries that produce a valid QA pair given the scene graph." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 6 : All KNOW question–answer pairs that our graph yields at one held-out geographic test location in Boston, from 35 of the 40 queries that produce a valid QA pair given the scene graph.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33878" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33878v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33878v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33621v1" target="_blank">Greedy Decoding Hides Good Plans: Sample-and-Verify Planning for Vision-Language Driving Models</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 佐治亚大学</span>
+
+                        <a href="https://github.com/hzxbzp/sample-and-verify" target="_blank" class="badge badge-github">GitHub 开源</a>
+
+                        <span>发表日期: 2026-11-25</span>
+                        <span>作者: Zhipeng Bao, Wenjie Zhao, Yiping Li et al.</span>
+                        <span>arXiv ID: 2611.33621</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.3/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">6.7/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">6.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.0/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">7.5/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直击端到端VLM自动驾驶规划的轨迹选择失败问题，属目标赛道核心任务，但贡献是冻结规划器后的验证器后处理，而非端到端驾驶模型或规划机理的底层突破；佐治亚大学非自动驾驶顶级实验室，权威度中等；需多次采样大模型，实时性存在压力。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>论文发现：端到端VLM驾驶规划器用“贪心解码”（每步只挑概率最高的轨迹片段，像只顾眼前最优）时，会把“到底几秒后起步”这种不确定性硬压成“继续等待”，于是模型分布里明明有能走的轨迹，输出却是原地不动。作者提出Sample-and-Verify：把大模型规划器冻结，先随机采样出16条候选轨迹（采样就是让模型按概率多吐几个方案），再训练一个轻量“验证器”（小型裁判模型）用真实未来轨迹学习给候选打分，结合速度/加速度/加加速度等运动学特征、候选之间的一致性、规划器置信度和自车状态，挑出最好的一条执行。核心直觉是把“生成候选”和“挑选候选”拆开，用一个小裁判补上大模型选不准的短板，无需重训大模型即可提升规划精度。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>当前三目环视RGB图像、4秒自车运动历史与导航指令；候选生成阶段由冻结VLM规划器输出多条未来轨迹候选。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>未来5秒（NAVSIM为4秒）自车规划轨迹，最终输出验证器选中的单条轨迹用于运动规划。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>冻结VLM规划器，对输入 $x$ 同时产生贪心轨迹 $\tau_0$ 与 $K$ 条采样轨迹 $\tau_1,\ldots,\tau_K$ 及各自似然 $\ell_k$，构成候选集 $\mathcal{T}$。</li>
+                        <li>验证器以 $\phi_k=\phi(\tau_k\mid x,\mathcal{T})$ 融合轨迹运动学、候选集一致性/偏离/似然与自车运动特征，训练目标为 $y_k=\mathrm{TR}(\tau_k;\tau^*,v_0)-\lambda\,\mathrm{ADE}_{5\mathrm{s}}(\tau_k,\tau^*)$。</li>
+                        <li>推理时仅训练轻量验证器，按 $\hat{\tau}=\arg\max_{\tau_k\in\mathcal{T}} f_\theta(\phi_k)$ 选轨迹，不更新VLM规划器，实现候选生成与选择解耦。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        WOD-E2E上SaV使三个VLM规划器的ADE/FDE相对贪心解码约降15%，Alpamayo-1.5官方测试集RFS由7.74升至7.81且ADE@5s降11%；NAVSIM上ADE@4s降10-24%，但PDMS变化不一致。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33621v1/decoding_collapse.svg" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33621v1/decoding_collapse.svg" alt="Figure 2 : Start-time uncertainty is associated with failed starts under greedy decoding. Left: empirical distribution of ground-truth start times in stationary stop-sign training frames, showing substantial variation in when motion begins. Right: start rates of greedy and sampled trajectories on validation frames where the ego is stationary and the ground-truth trajectory starts. The aggregate start-time distribution motivates the hypothesis that uncertainty in start timing contributes to greedy waiting." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 2 : Start-time uncertainty is associated with failed starts under greedy decoding. Left: empirical distribution of ground-truth start times in stationary stop-sign training frames, showing substantial variation in when motion begins. Right: start rates of greedy and sampled trajectories on validation frames where the ego is stationary and the ground-truth trajectory starts. The aggregate start-time distribution motivates the hypothesis that uncertainty in start timing contributes to greedy waiting.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33621v1/method_overview.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33621v1/method_overview.png" alt="Figure 3 : Overview of Sample-and-Verify planning. During training, candidate quality combines a trust-region (TR) score that measures consistency with the ground-truth trajectory and average displacement error (ADE) that measures geometric deviation from it." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Figure 3 : Overview of Sample-and-Verify planning. During training, candidate quality combines a trust-region (TR) score that measures consistency with the ground-truth trajectory and average displacement error (ADE) that measures geometric deviation from it.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33621" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33621v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33621v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+                <article class="paper-card">
+                    <h2 class="paper-title">
+                        <a href="http://arxiv.org/abs/2611.33255v1" target="_blank">CriticalScenes: Scalable Photorealistic Critical-Scenario Generation for Closed-Loop Driving Adaptation</a>
+                    </h2>
+
+                    <div class="paper-meta">
+                        <span class="badge" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700;">🏛️ 代尔夫特理工大学</span>
+
+
+                        <span>发表日期: 2026-11-24</span>
+                        <span>作者: Alexandros Theocharous, Holger Caesar, Ziqi Zhang</span>
+                        <span>arXiv ID: 2611.33255</span>
+                    </div>
+
+                    <!-- 各维度打分栏 -->
+                    <div class="score-bar">
+                        <div class="score-item">
+                            <div class="score-label">赛道相关性</div>
+                            <div class="score-val" style="color: #2563eb;">8.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">机构权威度</div>
+                            <div class="score-val" style="color: #0f172a;">8.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">创新性</div>
+                            <div class="score-val">7.6/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">工程可行性</div>
+                            <div class="score-val">7.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">实验完备性</div>
+                            <div class="score-val">8.4/10</div>
+                        </div>
+                        <div class="score-item" style="border-right: none; background: #f1f5f9; border-radius: 4px;">
+                            <div class="score-label" style="color: var(--accent);">综合指数</div>
+                            <div class="score-val" style="color: var(--accent);">8.0/10</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); margin: -8px 0 14px 2px; line-height: 1.45;">
+                        <span style="font-weight: 600; color: var(--secondary);">💡 评估判定：</span>论文直接针对端到端规划器的安全关键训练与闭环适应，属于端到端自动驾驶规划安全的核心问题，但主要贡献是临界场景生成与数据增强，而非新的端到端规划架构，因此相关性略低于纯规划模型突破；TU Delft 在自动驾驶数据集与场景理解方向声誉较强，实验覆盖两个结构不同的规划器并做了大规模闭环评测。
+                    </div>
+
+                    <!-- 白话概要 TL;DR -->
+                    <div class="tldr-box">
+                        <strong>白话概述：</strong>真实路测数据里“差点撞上”的危险场面极其稀少，端到端规划器因此很少学到主动避险，遇到险情容易出事。论文的做法是把普通的 nuScenes 场景先用 Street Gaussians 重建成一个“可编辑的 3D 场景”：这个场景由许多 3D 高斯点组成，车辆是可以单独移动的物体，背景可以保持不动；然后把某辆车挪到自车前方，用 Hybrid A* 规划出一条按物理规律真正能开出来、并且会和自车相撞的“碰撞航向轨迹”，再配一条人类会采取的绕行或刹车避撞轨迹作为监督，最后从新视角渲染画面并修补不完整区域，得到照片级的多视角训练数据。核心直觉是：把录制场景当作可反复编辑的 3D 素材库，批量“造险情”并自动标注正确反应；同时用闭环仿真（让规划器在仿真里真的边开边被评判撞不撞）检验这种监督是否真能提升安全性，而不是只看开环轨迹误差。
+                    </div>
+
+                    <!-- 输入与输出定义 -->
+                    <div class="io-box">
+                        <div class="io-row">
+                            <span class="io-label">输入 Input:</span>
+                            <span>nuScenes 多视角环视 RGB 图像与重建出的可编辑驾驶场景（静态高斯背景加可独立移动的车辆对象）、记录的自车名义轨迹和交互时间窗。</span>
+                        </div>
+                        <div class="io-row">
+                            <span class="io-label">输出 Output:</span>
+                            <span>照片级新视角多相机渲染观测、生成的威胁车辆碰撞轨迹，以及配套的自车避撞规划轨迹（横向绕行或纵向制动），作为端到端规划器的训练监督。</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心机制与数学公式 -->
+                    <div class="section-label">核心机制与技术实现 (Method &amp; Formulation)</div>
+                    <ul class="tech-list">
+                        <li>将记录场景重建为对象级可编辑表示，沿名义自车未来轨迹采样冲突位姿 $q_c=(x_c,y_c,\psi_c)$，再从可行驶区域采样候选威胁位姿 $q_s=(x_s,y_s,\psi_s)$，按运动学可达性与视角覆盖度筛选可可靠渲染的交互。</li>
+                        <li>用 Hybrid A* 生成满足车辆非完整约束的碰撞轨迹，并与自车名义运动时间同步，使双方约在 $q_c$ 处相遇；同时生成横向避让或纵向制动的安全轨迹 $\tau_{safe}$，形成“观测-规划”监督配对。</li>
+                        <li>移动对象并从新位姿渲染后，用修复模型补齐欠观测区域；微调时冻结图像主干、BEV 编码器与检测/地图头，仅更新运动与规划模块以适配临界场景。</li>
+                    </ul>
+
+                    <!-- 实验结论 -->
+                    <div class="section-label">关键评测与消融结论 (Empirical Takeaway)</div>
+                    <div class="takeaway-box">
+                        53 个重建源场景中 92.4% 的尝试生成了可行威胁轨迹；SparseDrive 经该监督后在 NeuroNCAP 闭环碰撞率相对下降 46.5%，而 UniAD 的开环增益未能有效转化为闭环安全提升。
+                    </div>
+
+                    <!-- 关键架构与方法全景图 (Key Figures) -->
+                    <div class="section-label">核心全景与方法架构图 (Key Figures)</div>
+                    <div class="figures-container">
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33255v1/figures/pipeline_overview.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33255v1/figures/pipeline_overview.png" alt="Fig. 2: Detailed CriticalScenes generation pipeline. An ordinary recorded scene is reconstructed into an editable representation, after which the framework selects a suitable threat actor and conflict location, constructs the collision-course interaction and collision-avoidance trajectory, renders and restores the modified observations, and applies quality control before conversion to planner-ready training data." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Fig. 2: Detailed CriticalScenes generation pipeline. An ordinary recorded scene is reconstructed into an editable representation, after which the framework selects a suitable threat actor and conflict location, constructs the collision-course interaction and collision-avoidance trajectory, renders and restores the modified observations, and applies quality control before conversion to planner-ready training data.</div>
+                        </div>
+                        <div class="figure-card">
+                            <div class="figure-img-wrap">
+                                <a href="https://arxiv.org/html/2611.33255v1/figures/trajectory_examples.png" target="_blank" title="点击查看大图">
+                                    <img src="https://arxiv.org/html/2611.33255v1/figures/trajectory_examples.png" alt="Fig. 3: Representative crossing, head-on swerve, and head-on brake scenarios generated by CriticalScenes. Red denotes the generated collision-course threat trajectory or stationary threat location, green the nominal recorded ego trajectory, and blue the generated collision-avoidance trajectory. Swerve responses rejoin the nominal route after passing the conflict region." loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="figure-caption">Fig. 3: Representative crossing, head-on swerve, and head-on brake scenarios generated by CriticalScenes. Red denotes the generated collision-course threat trajectory or stationary threat location, green the nominal recorded ego trajectory, and blue the generated collision-avoidance trajectory. Swerve responses rejoin the nominal route after passing the conflict region.</div>
+                        </div>
+                    </div>
+
+                    <div class="paper-links">
+                        <a href="https://arxiv.org/html/2611.33255" target="_blank">View HTML</a>
+                        <a href="https://arxiv.org/pdf/2611.33255v1" target="_blank">Download PDF</a>
+                        <a href="http://arxiv.org/abs/2611.33255v1" target="_blank">arXiv Entry</a>
+                    </div>
+                </article>
+            </section>
+            <section class="track-section">
+                <div class="track-header">
+                    <span class="track-title">自动驾驶感知算法 (Autonomous Driving Perception)</span>
+                    <span class="track-count">0 selected</span>
+                </div>
+
+                <div style="font-size: 13px; color: var(--muted); font-style: italic;">No new unique papers matched for this domain today.</div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            由 GitHub Actions 自动化生成 &bull; DeepSeek Flash 深度研读 &bull; KaTeX 原生数学渲染
+        </footer>
+    </div>
+</body>
+</html>
