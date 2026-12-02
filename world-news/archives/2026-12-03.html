@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球宏观、市场与计算开源内参</title>
+    <style>
+        /* 移动端与桌面端自适应、彻底告别挤压折叠 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f1f3f5;
+            margin: 0;
+            padding: 12px 6px;
+            color: #1a202c;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d2d6dc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        /* 刊头：流式上下堆叠，绝不左右横向硬挤 */
+        .masthead {
+            padding: 20px 18px 14px 18px;
+            border-bottom: 2px solid #0f172a;
+            background: #ffffff;
+        }
+        .masthead-meta-top {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .masthead h1 {
+            margin: 4px 0 6px 0;
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .masthead-date {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .masthead-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* 态势关键信号横条：采用竖向流式清单，杜绝横向窄列挤压 */
+        .signals-box {
+            padding: 12px 18px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .signals-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .signals-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .signals-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .signals-list li:last-child {
+            margin-bottom: 0;
+        }
+        .signals-list li::before {
+            content: "▪";
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-size: 13px;
+        }
+
+        .content {
+            padding: 18px 16px;
+        }
+
+        /* 宏观态势综述 */
+        .summary-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+        }
+        .summary-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .summary-body {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.65;
+            text-align: justify;
+        }
+
+        /* 板块分割栏 */
+        .section {
+            margin-bottom: 26px;
+        }
+        .section-header {
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            display: inline-block;
+        }
+        .section-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        /* 条目卡片 */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+
+        /* 卡片头部：分层解耦，不再横向打架 */
+        .item-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .item-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .source-tag {
+            font-size: 10.5px;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .score-pill-overall {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 2px;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 细分多维指标条：单起一行，清晰明了 */
+        .sub-metrics-row {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .sub-metrics-row span {
+            color: #1e293b;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.45;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+        }
+        .item-title a {
+            color: #0f172a;
+            text-decoration: none;
+        }
+        .item-title a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* 段落式正文：流式撑满全宽，彻底消除 86px 逼仄分栏 */
+        .data-content {
+            font-size: 13px;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .data-para {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        .data-para:last-child {
+            margin-bottom: 0;
+        }
+        .para-label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 12px;
+            display: inline;
+            margin-right: 4px;
+        }
+        .para-rationale {
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 市场资产传导专属研判框：自适应流式排版 */
+        .market-box {
+            margin-top: 10px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            border-radius: 0 3px 3px 0;
+        }
+        .market-header {
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11px;
+            margin-bottom: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .assets-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 11px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+        .market-logic {
+            color: #0f172a;
+            line-height: 1.55;
+            text-align: justify;
+            margin-top: 4px;
+        }
+
+        /* 元信息脚标栏 */
+        .item-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .item-footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .item-footer a:hover {
+            text-decoration: underline;
+        }
+        .stat-badge {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* 脚注 */
+        .footer {
+            padding: 16px 18px;
+            font-size: 11px;
+            color: #64748b;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 12px 18px 0 18px; font-size: 12px; color: #64748b; background: #ffffff;">
+            <a href="../index.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">&larr; 返回资讯专区目录</a>
+            <span style="margin: 0 8px; color: #cbd5e1;">|</span>
+            <a href="../../index.html" style="color: #64748b; text-decoration: none;">知识门户总览</a>
+        </div>
+        <!-- 刊头 -->
+        <div class="masthead">
+            <div class="masthead-meta-top">GLOBAL INTELLIGENCE & TECHNOLOGY BRIEFING</div>
+            <h1>全球宏观、市场与计算开源内参</h1>
+            <div class="masthead-date">2026年12月03日 (北京时间)</div>
+            <p class="masthead-sub">
+                多源聚合 • 多维度量化评级 (Overall &ge; 7.0) • 资本市场与产业传导研判
+            </p>
+        </div>
+
+        <!-- 态势关键信号栏：纵向流式清单，彻底解决横向挤压 -->
+        <div class="signals-box">
+            <div class="signals-title">KEY SIGNALS / 核心态势信号</div>
+            <ul class="signals-list">
+                <li>霍尔木兹封锁出现结构性漏损：伊朗经陆海灰色通道维持出口，制裁效力被战场融资需求反噬，油价的风险溢价更多由海峡摩擦事件而非基本面驱动。</li>
+                <li>俄对伊洲际导弹技术协助将威慑半径推至欧洲与美本土，导弹防御与太空预警预算进入中长期上行通道。</li>
+                <li>北约在拦截俄无人机/导弹问题上出现分歧，波兰等东翼主张前置拦截，联盟升级阶梯与Article 5边界模糊化。</li>
+                <li>抗量子迁移从研究议题转为合规时点议题：NSA建议叠加NIST标准落地，密码敏捷性将成为云与安全厂商的新一代准入壁垒。</li>
+            </ul>
+        </div>
+
+        <div class="content">
+
+            <!-- 宏观态势综述 -->
+            <div class="summary-block">
+                <div class="summary-label">EXECUTIVE SUMMARY / 宏观态势与市场综述</div>
+                <div class="summary-body">地缘风险重心正从战场转向制裁缺口与联盟内部分歧：伊朗原油绕道霍尔木兹与俄伊导弹技术转移同步抬升能源与核扩散溢价；英央行加息路径松动，令英镑与金边债波动加剧；技术层面，抗量子密码由倡议转向强制迁移，构成安全基础设施的隐性资本开支周期。</div>
+            </div>
+
+            <!-- 第一板块：宏观地缘与金融资本市场 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">宏观地缘与全球金融市场</span>
+                    <span class="section-code">[SEC-01 / MACRO & FINANCIAL]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">大宗能源/地缘安全</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.8 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.0</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.8</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.5</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/middle-east/iranian-oil-is-trickling-through-the-u-s-blockade-of-hormuz-34b7a863?mod=rss_worldnews" target="_blank">伊朗原油经陆海通道突破霍尔木兹封锁 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：霍尔木兹封锁漏洞直接影响原油供给与伊朗战争融资</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美方在霍尔木兹及周边维持海上封锁与制裁执法，但伊朗原油通过陆路管道、边境卡车转运、关闭AIS的暗船队以及第三国过驳等灰色路径持续外流；出口量虽低于制裁前峰值，但足以维持财政收入与对地区代理力量的资金支持。执法主体涉及美国财政部OFAC与海军第五舰队，买方则以亚洲中小型炼厂为主，结算多采用非美元渠道与以货易货。监管进展集中于对船东、保险与过驳节点的次级制裁扩容。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>美国主张以极限执法压缩伊朗收入，但担忧油价上行与选举周期通胀压力；伊朗以出口维持战时财政与地区影响力，缺乏妥协动机；中国等买家倾向以折价采购获取经济性，同时对次级制裁存在抵触；海湾产油国与航运保险方希望避免海峡军事化带来的战争险飙升；欧洲倾向外交降温以保能源成本稳定。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>制裁有效性被灰色通道稀释，形成&#39;半封锁均衡&#39;：伊朗获得低于市场价的现金流，美国获得不触发油价失控的施压空间。链式反应包括暗船队与影子保险体系进一步制度化、船旗与过驳节点向监管薄弱辖区迁移、地区代理冲突融资更为隐蔽，并使霍尔木兹海峡从运输通道变为常态化风险定价节点。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">布伦特与WTI原油期货、中东至亚洲VLCC运价、战争险保费、美元指数、全球能源股ETF</span>
+                            </div>
+                            <div class="market-logic">灰色出口使实际供给缺口小于制裁文本所暗示的规模，对油价的净效应为&#39;压制趋势性上行、放大事件性波动&#39;：一旦海峡发生扣船或军事摩擦，风险溢价会瞬时跳升并带动运价与战争险同步走强；若执法升级使灰色通道收窄，则供给收紧利好近月价差与炼油毛利。资金层面，油价波动率抬升会推升被动对冲需求，压制长久期成长股估值，同时支持能源板块现金流重估与美元避险买盘。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Iranian Oil Is Trickling Through the U.S. Blockade...</span>
+                            <span>Wed, 02 Dec 2026 02:00:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全/核扩散</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.6 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.2</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.0</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/russian-experts-are-helping-iran-with-icbm-technologies-f2e4df66?mod=rss_worldnews" target="_blank">俄罗斯专家协助伊朗发展洲际弹道导弹技术 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：俄伊导弹技术合作扩大欧洲与美本土战略威胁</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>报道称俄方技术与工程人员向伊朗提供与洲际弹道导弹相关的推进、再入体与制导技术协助，若进展持续，德黑兰武库的射程将覆盖欧洲全境乃至美国本土。该合作发生在伊核协议约束弱化、联合国相关限制到期与俄伊军事协作深化的背景下；具体交付规模与技术成熟度尚未公开，IAEA与西方情报评估存在时间表分歧。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>美国与以色列视其为威慑平衡的根本性改变，倾向以出口管制、拦截供应链与情报共享应对；俄罗斯以技术输出换取无人机与弹药供应，同时牵制美欧资源；伊朗寻求缩短导弹研发周期并提升谈判筹码；欧洲担忧本土进入射程、被迫加码反导与民防开支；中国与印度在防扩散立场与技术合作利益间保持谨慎。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>导弹技术扩散将压缩预警时间并抬升误判概率，推动美国本土反导、太空红外预警与盟友一体化防空的中长期预算扩张。产业链层面利好固体推进、复合材料、传感器与拦截弹产能，同时加剧对精密机床、碳纤维与陀螺仪等两用物项的出口管制，进一步固化阵营化技术分工。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">美国与欧洲防务承包商股票、黄金、10年期美债收益率、布伦特原油、美元指数</span>
+                            </div>
+                            <div class="market-logic">事件本身不产生即时现金流冲击，主要通过风险溢价渠道定价：防务订单预期上修直接抬升相关公司远期盈利与估值倍数；地缘不确定性推动黄金与实际利率下行形成避险组合；若伴随中东军事摩擦升级，油价与运价的尾部风险溢价上行，并通过通胀预期对长端利率形成上行扰动，压制风险资产估值。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Russian Experts Are Helping Iran With ICBM Technol...</span>
+                            <span>Wed, 02 Dec 2026 05:00:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全/联盟政治</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.7</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.2</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.1</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/europe/nato-split-on-countering-russian-hybrid-attacks-as-war-creeps-toward-its-borders-bbc1f1dc?mod=rss_worldnews" target="_blank">北约就应对俄罗斯混合攻击出现分歧 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：北约内部分歧影响东翼防御与俄乌冲突外溢风险</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>在布鲁塞尔北约会议上，美国国务卿鲁比奥支持波兰提出的在乌克兰上空拦截飞向联盟领土的俄罗斯导弹与无人机的设想，但联盟内部对前置拦截是否触发直接冲突、以及由谁承担指挥与成本存在明显分歧。相关讨论涉及混合战手段：网络攻击、破坏活动、GPS干扰与领空侵犯；具体条款仍停留在政治表态阶段，尚无统一的拦截规则与授权机制。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>波兰与波罗的海国家主张前置拦截与更强硬威慑；美国要求盟友提高国防开支并分担责任，同时对直接与俄对抗保持谨慎；德国、匈牙利等国担忧升级阶梯失控与能源、工业成本冲击；乌克兰寻求防空覆盖外延；北约军事机构需在规则模糊下设计可执行的交战授权。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>分歧意味着威慑信号被稀释，俄罗斯可能继续以低于常规冲突阈值的混合手段试探边界，形成&#39;灰色地带常态化&#39;。链式反应包括欧洲防务开支结构性上行、弹药与防空产能扩张、东翼基础设施与电网加固投资增加，以及联盟决策机制向&#39;意愿联盟&#39;模式倾斜，弱化一致同意原则的约束力。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">欧洲防务股（含德国、波兰军工）、欧元兑美元、欧洲天然气与电力价格、TTF期货、欧洲主权债利差</span>
+                            </div>
+                            <div class="market-logic">对防务板块构成订单与估值双重利好，资金从防御性公用事业向军工迁移；欧元承压于联盟内部分歧带来的政治风险溢价，但国防开支扩张又提供中期财政支撑，形成双向拉锯。若混合攻击触及能源或电网基础设施，欧洲气电价格与东翼主权利差将快速走阔，避险资金流向德债与瑞郎。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: NATO Split on Countering Russian Hybrid Attacks as...</span>
+                            <span>Wed, 02 Dec 2026 17:02:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">货币政策</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.8 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.5</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.6</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.2</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/uk/boes-breeden-says-another-rate-rise-isnt-assured-7b75ea4c?mod=rss_worldnews" target="_blank">英国央行副行长称本月加息并非板上钉钉 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：英央行加息预期摇摆影响英镑与英债定价</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>英国央行副行长布里登表示，本月货币政策委员会会议上存在加息的理由，但加息并非确定之举，暗示决策取决于服务通胀、工资增速与就业走弱的相对斜率。表态出现在通胀高于目标但经济活动放缓的背景下，市场对加息概率的定价随之回落，短端互换利率与英镑同步调整。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>央行内部鹰派强调通胀黏性与预期脱锚风险，鸽派关注增长与失业上行；财政当局希望压低举债成本，避免金边债收益率上行挤压财政空间；按揭借款人与房地产行业对高利率高度敏感；国际投资者关注英国通胀连续性与财政可信度。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>政策路径不确定使英国成为主要经济体中的&#39;摇摆定价者&#39;，其与美国、欧元区的利差走势更加依赖单月数据。结构性影响体现在按揭重定价速度快于美式长固定利率，居民消费传导更为直接，进而放大增长下行斜率并约束后续财政扩张空间。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">英镑兑美元、2年期与10年期金边债收益率、英国银行股、英国房地产与消费板块、FTSE 250</span>
+                            </div>
+                            <div class="market-logic">加息预期回落直接压低短端金边收益率并压制英镑，形成&#39;利率下行+汇率走弱&#39;的组合；对利率敏感的国内股（地产、零售、中小盘）构成估值修复利好，而银行股在净息差预期收窄下承压。若后续数据重新点燃加息预期，则曲线趋平、英镑反弹但风险资产承压，波动率在会议前后显著放大。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: BOE’s Breeden Says Another Rate Rise Isn’t Guarant...</span>
+                            <span>Tue, 01 Dec 2026 13:56:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">能源政策</span>
+                                <span class="source-tag">WSJ Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.1</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.2</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/finance/investing/bipartisan-energy-bill-has-many-winners-87268541?mod=rss_markets_main" target="_blank">美国两党能源法案放宽许可利好传统与可再生能源 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：许可改革重塑能源基建投资与长期供给格局</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>两党能源法案以缩短联邦许可审批周期、设置项目审查时限、简化环境评估与输电跨州核准流程为核心条款，覆盖面同时包含风电光伏、地热、核能、天然气管道与电网扩容。立法推动力来自电网可靠性、数据中心用电激增与降低项目融资不确定性的共同诉求；具体条款仍在两院协调，拨款与司法审查改革存在争议。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>可再生能源开发商与电网运营商受益于并网与输电审批提速；传统油气与管道企业获得管道许可与诉讼风险下降；环保团体担忧公众参与与生态审查被弱化；州政府与地方政府在管辖权与收益分配上存在张力；数据中心与制造业用电大户是隐性赢家。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>许可瓶颈是当前美国电力供给的核心约束，改革将缩短项目从立项到并网的时间，改变资本开支节奏与设备订单曲线。链式反应包括变压器、开关柜、高压电缆与并网设备的长周期短缺进一步显性化，天然气作为过渡电源的战略地位强化，核电与地热获得融资可行性，进而影响中长期电价与制造业回流选址。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">美国公用事业与电网设备ETF、太阳能与储能板块、核电与铀矿标的、中游管道与天然气生产商、工业金属（铜、铝）</span>
+                            </div>
+                            <div class="market-logic">审批时限明确化降低项目现金流的不确定性折价，直接抬升开发商与设备商的订单可见度与估值倍数；管道与LNG相关标的获得风险溢价收窄；铜、变压器与高压设备的需求预期上修带动上游资源与设备涨价逻辑。整体对公用事业板块为温和利好但抑制电价上行空间，对传统能源与新能源形成罕见的同向催化。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Bipartisan Energy Bill Has Many Winners...</span>
+                            <span>Wed, 02 Dec 2026 10:30:00 GMT</span>
+                        </div>
+                    </div>
+            </div>
+
+            <!-- 第二板块：计算技术与开源前沿观察 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">计算技术与开源工程前沿</span>
+                    <span class="section-code">[SEC-02 / COMPUTING & OPEN SOURCE]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">系统安全/密码学</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.9 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.8</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>9.2</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.5</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/" target="_blank">NSA建议立即向抗量子密码迁移 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：国家级抗量子迁移要求重塑密码基础设施与合规</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该建议要求国家安全系统在明确时限内完成向抗量子密码的迁移，核心是以格基密钥封装（ML-KEM/Kyber类）与格基/哈希签名（ML-DSA、SLH-DSA）替代或混合RSA、ECDH与ECDSA，并通过密码敏捷性架构实现算法可替换。工程范式强调混合密钥交换、证书链双栈共存与密钥生命周期重规划。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>传统公钥体系依赖大整数分解与离散对数难题，在足够规模的量子计算机下将被Shor算法击穿，导致历史密文&#39;先存后解&#39;与长期签名伪造风险。迁移难点不在算法本身，而在于证书链、HSM固件、固件签名、协议握手包大小与合规认证体系的全面改造，该建议把这一长期隐性债务转为有截止日期的强制工程。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注焦点从&#39;是否必要&#39;转向&#39;迁移路径与兼容成本&#39;：混合模式成为过渡共识，握手包膨胀带来的分片与MTU问题、老旧设备无法升级的长尾风险、以及FIPS认证与库存清点成为主要工程讨论点。技术壁垒由算法专利转向密码敏捷性架构能力、HSM与根信任链的重签发能力，以及跨协议一致性测试。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">云与CDN厂商、HSM与PKI/CA厂商、网络安全ETF、物联网与工控设备商、芯片安全模块供应商</span>
+                            </div>
+                            <div class="market-logic">强制迁移时点创造刚性替换需求，利好具备密码敏捷性与后量子证书签发能力的云与安全厂商，形成对反应迟缓的既有CA与硬件安全模块供应商的替代压力。行业定价权从&#39;合规牌照&#39;向&#39;迁移服务与密钥编排能力&#39;转移，短期抬高企业IT安全预算占比，长期压低单点位加密成本并催生新的托管密钥服务赛道。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50730738" target="_blank">项目原帖: NSA advises immediate transition to post-quan...</a>
+                            <span class="stat-badge">1462 ★/pts &nbsp;|&nbsp; 819 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">开源基础设施/网络安全</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.7</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.3</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html" target="_blank">抗量子WireGuard与WireGuard v2演进 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：开源虚拟专网协议抗量子化重塑安全连接底座</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该工作将WireGuard的Noise IK握手扩展为抗量子的混合密钥交换，通常以经典X25519与ML-KEM类KEM并行组合，任一侧安全性不被攻破即保持会话安全；同时讨论v2版本在密钥轮换、身份认证与配置分发上的演进，保持内核态极简数据面与用户态握手的分离架构。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>WireGuard以代码极简与高性能著称，但其握手完全依赖经典曲线，缺乏后量子安全性，且不支持成熟的动态密钥更新与复杂身份体系。抗量子化需要在不破坏MTU预算与线速转发的前提下增加握手包体积，并解决KEM密文膨胀对小包场景与移动网络分片的冲击，该方案给出了混合握手与分层缓存的工程折中。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区讨论集中于部署现实性：握手包增大导致的丢包与分片、与既有内核版本的兼容、密钥材料存储与轮换策略，以及与IPsec、TLS后量子迁移的路线竞争。壁垒从&#39;协议简洁性&#39;转向&#39;密码敏捷性与可审计实现&#39;，开源实现一旦被主流发行版与商用VPN采纳，将形成事实标准并压缩专有安全网关的溢价空间。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">商用VPN与零信任厂商、SD-WAN与边缘安全网关供应商、公有云专线与私有网络服务、开源基础设施基金会生态</span>
+                            </div>
+                            <div class="market-logic">开源抗量子VPN削弱专有安全网关的协议护城河，推动价值从硬件加密盒子向密钥编排、策略管理与可观测性软件迁移。云厂商可将抗量子隧道作为原生网络能力打包售卖，提升粘性并压低第三方VPN单价；同时迫使传统网络设备商加速固件升级周期，形成一轮替换性资本开支。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50736464" target="_blank">项目原帖: Post Quantum WireGuard, WireGuard v2, ongoing...</a>
+                            <span class="stat-badge">296 ★/pts &nbsp;|&nbsp; 57 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">系统安全/远程访问</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.3 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.2</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.7</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.openssh.org/pq.html" target="_blank">OpenSSH引入抗量子密码学支持 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：远程登录协议抗量子升级覆盖关键运维安全链路</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>OpenSSH在密钥交换阶段引入抗量子混合方案，早期采用sntrup761与X25519组合作为默认，并随标准化推进接入ML-KEM类KEM；通过&#39;经典+后量子&#39;双栈保证任一算法被攻破时链路仍安全，签名侧则规划向ML-DSA与SLH-DSA扩展，整体遵循密码敏捷的算法协商机制。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>SSH是服务器运维、自动化部署与CI/CD的根信任通道，其密钥交换若被量子计算攻破，将导致会话解密与中间人风险，且主机密钥长期不变带来&#39;先存后解&#39;隐患。升级需解决握手包增大对交互式登录延迟与嵌入式设备内存的影响，并保证与旧客户端的向下兼容，该实现对生产环境的平滑迁移价值高于算法新颖性。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>反响集中于默认配置变更带来的运维冲击：企业需盘点版本、更新自动化脚本与主机密钥、处理异构设备兼容，安全团队将其纳入合规审计项。技术壁垒从协议实现转向大规模的密钥与配置治理能力，推动配置管理、密钥托管与合规扫描工具的需求上升。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">基础设施即代码与配置管理厂商、密钥管理与特权访问管理（PAM）厂商、云主机与托管运维服务、嵌入式与网络设备固件供应链</span>
+                            </div>
+                            <div class="market-logic">默认抗量子化使安全能力内置化，压缩单纯依赖&#39;加密套件&#39;差异化定价的PAM与堡垒机厂商空间，价值向密钥生命周期治理与合规证明迁移。云厂商借此强化原生安全叙事，吸引对合规敏感的金融与政府客户；设备供应链则面临固件升级与认证的被动支出，形成对中小硬件厂商的成本挤压。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50734745" target="_blank">项目原帖: OpenSSH Post-Quantum Cryptography...</a>
+                            <span class="stat-badge">153 ★/pts &nbsp;|&nbsp; 13 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">编程语言/AI代理</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.0</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.2</span> &nbsp;•&nbsp; 
+                            工程落地:<span>6.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://github.com/finiteloop/truss" target="_blank">面向AI代理编写软件的Truss编程语言 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：面向智能体生成代码的语言设计或改变开发范式</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>Truss定位为以AI代理为主要作者的编程语言，设计上倾向强约束的类型系统、显式副作用声明与可机器验证的契约，减少隐式魔法与宏展开，使生成代码更易静态检查、可形式化验证与可回滚。工具链核心是面向代理的结构化错误反馈与增量验证循环，而非面向人类的语法糖优化。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>当前LLM生成代码的主要瓶颈不是语法正确性，而是语义漂移、上下文超限、隐式依赖与难以自动验证的副作用，导致人工审查成本高企。该语言通过缩小表达空间、强制显式契约与可判定的模块边界，把&#39;生成后测试&#39;转为&#39;生成时验证&#39;，降低代理循环中的试错次数与回归风险。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注点在于其能否形成代理友好的工具链标准：与LSP、CI、代码审查流程的集成，以及是否会因表达力受限而难以覆盖真实业务。若被主流模型供应商与IDE采纳，壁垒将从&#39;人类可读性&#39;转向&#39;机器可验证性与可观测性&#39;，推动编译器与静态分析重回价值链上游。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">AI编程助手与IDE厂商、代码托管与CI/CD平台、静态分析与形式化验证工具商、通用编程语言生态与开发者工具基金</span>
+                            </div>
+                            <div class="market-logic">若代理生成代码成为主流增量，价值将从&#39;补全速度&#39;转向&#39;验证与治理&#39;，利好掌握静态分析与合规审计链路的平台，压缩仅靠模型能力差异化的编程助手定价权。语言层面的标准化还可能重塑代码托管平台的锁定效应，使企业更倾向可移植、可验证的运行时，从而改变开发者工具赛道的估值锚点。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50733838" target="_blank">项目原帖: Truss: A programming language optimized for a...</a>
+                            <span class="stat-badge">90 ★/pts &nbsp;|&nbsp; 63 评论/分支</span>
+                        </div>
+                    </div>
+            </div>
+
+        </div>
+
+        <!-- 脚注 -->
+        <div class="footer">
+            多源聚合：CNBC Markets、Wall Street Journal、BBC World News、Hacker News、GitHub Trending。<br>
+            多维评级：宏观（地缘战略 / 市场敏感 / 结构外溢），技术（架构突破 / 商业重塑 / 工程落地）。仅供专业研判参考。
+        </div>
+    </div>
+</body>
+</html>
