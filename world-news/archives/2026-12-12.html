@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球宏观、市场与计算开源内参</title>
+    <style>
+        /* 移动端与桌面端自适应、彻底告别挤压折叠 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f1f3f5;
+            margin: 0;
+            padding: 12px 6px;
+            color: #1a202c;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d2d6dc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        /* 刊头：流式上下堆叠，绝不左右横向硬挤 */
+        .masthead {
+            padding: 20px 18px 14px 18px;
+            border-bottom: 2px solid #0f172a;
+            background: #ffffff;
+        }
+        .masthead-meta-top {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .masthead h1 {
+            margin: 4px 0 6px 0;
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .masthead-date {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .masthead-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* 态势关键信号横条：采用竖向流式清单，杜绝横向窄列挤压 */
+        .signals-box {
+            padding: 12px 18px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .signals-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .signals-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .signals-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .signals-list li:last-child {
+            margin-bottom: 0;
+        }
+        .signals-list li::before {
+            content: "▪";
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-size: 13px;
+        }
+
+        .content {
+            padding: 18px 16px;
+        }
+
+        /* 宏观态势综述 */
+        .summary-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+        }
+        .summary-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .summary-body {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.65;
+            text-align: justify;
+        }
+
+        /* 板块分割栏 */
+        .section {
+            margin-bottom: 26px;
+        }
+        .section-header {
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            display: inline-block;
+        }
+        .section-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        /* 条目卡片 */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+
+        /* 卡片头部：分层解耦，不再横向打架 */
+        .item-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .item-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .source-tag {
+            font-size: 10.5px;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .score-pill-overall {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 2px;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 细分多维指标条：单起一行，清晰明了 */
+        .sub-metrics-row {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .sub-metrics-row span {
+            color: #1e293b;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.45;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+        }
+        .item-title a {
+            color: #0f172a;
+            text-decoration: none;
+        }
+        .item-title a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* 段落式正文：流式撑满全宽，彻底消除 86px 逼仄分栏 */
+        .data-content {
+            font-size: 13px;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .data-para {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        .data-para:last-child {
+            margin-bottom: 0;
+        }
+        .para-label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 12px;
+            display: inline;
+            margin-right: 4px;
+        }
+        .para-rationale {
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 市场资产传导专属研判框：自适应流式排版 */
+        .market-box {
+            margin-top: 10px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            border-radius: 0 3px 3px 0;
+        }
+        .market-header {
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11px;
+            margin-bottom: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .assets-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 11px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+        .market-logic {
+            color: #0f172a;
+            line-height: 1.55;
+            text-align: justify;
+            margin-top: 4px;
+        }
+
+        /* 元信息脚标栏 */
+        .item-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .item-footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .item-footer a:hover {
+            text-decoration: underline;
+        }
+        .stat-badge {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* 脚注 */
+        .footer {
+            padding: 16px 18px;
+            font-size: 11px;
+            color: #64748b;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 12px 18px 0 18px; font-size: 12px; color: #64748b; background: #ffffff;">
+            <a href="../index.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">&larr; 返回资讯专区目录</a>
+            <span style="margin: 0 8px; color: #cbd5e1;">|</span>
+            <a href="../../index.html" style="color: #64748b; text-decoration: none;">知识门户总览</a>
+        </div>
+        <!-- 刊头 -->
+        <div class="masthead">
+            <div class="masthead-meta-top">GLOBAL INTELLIGENCE & TECHNOLOGY BRIEFING</div>
+            <h1>全球宏观、市场与计算开源内参</h1>
+            <div class="masthead-date">2026年12月12日 (北京时间)</div>
+            <p class="masthead-sub">
+                多源聚合 • 多维度量化评级 (Overall &ge; 7.0) • 资本市场与产业传导研判
+            </p>
+        </div>
+
+        <!-- 态势关键信号栏：纵向流式清单，彻底解决横向挤压 -->
+        <div class="signals-box">
+            <div class="signals-title">KEY SIGNALS / 核心态势信号</div>
+            <ul class="signals-list">
+                <li>美联储官员警告通胀恶化并支持进一步加息，市场需重新定价终端利率与降息时点</li>
+                <li>俄乌双方表态支持节日停火与换俘，能源风险溢价面临重估但地面冲突未止</li>
+                <li>特朗普与习近平会晤前通话，中美摩擦与关税/科技管制预期仍主导风险偏好</li>
+                <li>GPT-6.3 Astra以更低单位任务成本逼近头部模型，AI推理需求与价格战同步升温</li>
+            </ul>
+        </div>
+
+        <div class="content">
+
+            <!-- 宏观态势综述 -->
+            <div class="summary-block">
+                <div class="summary-label">EXECUTIVE SUMMARY / 宏观态势与市场综述</div>
+                <div class="summary-body">美联储鹰派信号推升美债收益率并压制风险资产估值；俄乌停火预期与中美互动缓和部分地缘溢价，但执行细节仍存变数；日本扩军与美沙核协议博弈重塑中长期安全与能源格局；AI模型成本曲线继续下探，开源归档与训练范式创新同步推进。</div>
+            </div>
+
+            <!-- 第一板块：宏观地缘与金融资本市场 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">宏观地缘与全球金融市场</span>
+                    <span class="section-code">[SEC-01 / MACRO & FINANCIAL]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">货币政策</span>
+                                <span class="source-tag">CNBC Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 9.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>9.5</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.5</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.cnbc.com/2026/12/11/chicago-fed-president-goolsbee-worries-that-inflation-is-getting-worse.html" target="_blank">美联储官员警示通胀恶化并支持进一步加息 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：直接驱动美债与风险资产定价，政策路径不确定性上升</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>芝加哥联储行长Goolsbee表示通胀正在变得更糟，尤其担忧服务业价格以及与人工智能基建相关的项目成本；美联储理事Waller则主张继续加息。市场随即重新评估终端利率水平与首次降息时点，利率路径不确定性显著上升。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>[&#39;美联储鹰派官员：强调通胀韧性，主张维持限制性利率甚至进一步加息&#39;, &#39;美联储鸽派与白宫：关注就业与增长下行风险，倾向避免过度紧缩&#39;, &#39;债券与股票投资者：重新定价久期风险，成长股估值承压&#39;, &#39;企业与家庭：融资成本上升，资本开支与消费意愿受抑&#39;]
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>若加息预期持续强化，全球美元流动性边际收紧，新兴市场资本外流压力上升；美国科技与AI资本开支的融资成本提高，可能延缓部分数据中心与算力基建项目；同时美债收益率曲线形态将主导全球资产配置与套息交易。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;10年期美债收益率&#39;, &#39;2年期美债收益率&#39;, &#39;纳斯达克100指数&#39;, &#39;美元指数&#39;, &#39;黄金期货&#39;]</span>
+                            </div>
+                            <div class="market-logic">鹰派表态推升短端与长端美债收益率，贴现率上行直接压制高久期成长股估值；美元指数受利差支撑走强，黄金因实际利率上升承压；若收益率快速上行引发波动率飙升，风险资产将面临流动性收缩与仓位去杠杆的双重冲击。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Fed&#39;s Goolsbee worries that inflation is &#39;getting ...</span>
+                            <span>Fri, 11 Dec 2026 19:52:02 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全</span>
+                                <span class="source-tag">BBC World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 9.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.4</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.6</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bbc.co.uk/news/articles/c6y80m73jd1go?at_medium=RSS&amp;at_campaign=rss" target="_blank">俄乌表态支持特朗普斡旋的圣诞与新年停火 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：停火预期压低能源与欧洲风险溢价，地缘格局面临重估</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>普京与泽连斯基分别与特朗普通话，讨论换俘与节日停火方案，双方均释放支持信号。但乌克兰多地袭击仍造成人员伤亡，停火执行范围、监督机制与领土安排等核心条款尚未明确，协议脆弱性较高。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>[&#39;俄罗斯：寻求安全保证与制裁缓解，同时维持已控制领土事实&#39;, &#39;乌克兰：坚持领土完整，要求持续军援与安全保障&#39;, &#39;美国特朗普政府：希望快速取得外交成果，以停火换取战略资源重配&#39;, &#39;欧洲：担忧被边缘化，关注能源安全与难民压力&#39;]
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>停火预期若升温，欧洲能源风险溢价将下降，天然气与电力价格回落；但欧洲国防开支与军工产业链扩张的中期趋势难以逆转。地缘格局可能进入“停火不和平”的冻结冲突状态，制裁体系与俄罗斯能源出口路径仍存不确定性。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;布伦特原油期货&#39;, &#39;WTI原油期货&#39;, &#39;欧洲TTF天然气期货&#39;, &#39;欧元兑美元&#39;, &#39;欧洲国防军工股&#39;]</span>
+                            </div>
+                            <div class="market-logic">停火预期降低供应中断风险，原油与欧洲天然气价格承压下行，航空与消费板块受益于成本下降；欧元因风险溢价回落获得支撑。若停火细节破裂或袭击升级，能源价格将快速反弹，国防军工股则因安全需求获得支撑。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Ukraine and Russia signal support for Trump-backed...</span>
+                            <span>Fri, 11 Dec 2026 22:08:16 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">大国博弈</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.8 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.2</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.7</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.4</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/china/trump-calls-chinas-xi-jinping-as-friction-emerges-ahead-of-meeting-week-e45796f4?mod=rss_worldnews" target="_blank">特朗普与习近平通话，中美会晤前摩擦显现 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：中美互动牵动关税与科技管制预期，全球风险偏好敏感</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>特朗普与习近平通话，双方将在下周会晤；美方称已加快为中国厨师在纽约遇害案家属赴美签证安排。通话发生在中美摩擦显现之际，市场关注关税、科技出口管制与双边投资限制等议题是否取得阶段性缓和。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>[&#39;美国贸易鹰派：主张维持关税与科技管制，推动供应链去风险&#39;, &#39;中国决策层：要求稳定外部环境，反对脱钩断链与技术封锁&#39;, &#39;跨国企业：关注关税成本与市场准入，寻求政策可预期性&#39;, &#39;全球投资者：根据会晤成果调整中国资产风险溢价&#39;]
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>中美关系走向直接影响半导体、电动车、关键矿产与农业贸易链条。若会晤释放缓和信号，供应链去风险节奏可能边际放缓；若摩擦升级，科技管制与关税反制将加速全球产业链分裂，并推升通胀结构性压力。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;纳斯达克中国金龙指数&#39;, &#39;半导体ETF&#39;, &#39;美元兑离岸人民币&#39;, &#39;铜期货&#39;, &#39;中国A股出口链板块&#39;]</span>
+                            </div>
+                            <div class="market-logic">会晤前摩擦信号推升中国资产风险溢价，人民币承压，半导体与出口链波动加剧；若通话与会晤释放缓和信号，风险偏好修复将带动中概股与工业金属反弹。关税与科技管制预期通过盈利预测与供应链成本传导至估值。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Trump Calls China’s Xi Jinping as Friction Emerges...</span>
+                            <span>Fri, 11 Dec 2026 05:17:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">能源地缘</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.5 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.8</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.7</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/politics/policy/trump-to-hold-up-saudi-nuclear-deal-over-israel-normalization-6bc19027?mod=rss_worldnews" target="_blank">美国以沙特加入亚伯拉罕协议为条件暂缓核协议 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：核协议与以沙关系绑定，影响中东能源安全与外交格局</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美国表示，除非沙特加入《亚伯拉罕协议》并实现与以色列关系正常化，否则不会最终敲定涉及民用核技术的数十亿美元协议。沙特寻求民用核能与安全保障，美国国会关注核不扩散条款，以色列则要求关系正常化与安全安排同步推进。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>[&#39;沙特：寻求民用核能技术与美国安全保证，同时保留对以色列关系正常化的谈判筹码&#39;, &#39;以色列：要求先实现关系正常化并获得安全承诺，反对沙特获得铀浓缩能力&#39;, &#39;美国国会：强调核不扩散，要求协议包含严格核查条款&#39;, &#39;伊朗：关注地区核平衡与美沙安全合作对自身战略压力的影响&#39;]
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>若协议达成，中东地缘风险溢价下降，美国与沙特在能源与安全领域绑定加深；若谈判破裂，沙特可能转向其他核技术供应方，地区核扩散风险上升。该协议将影响OPEC+政策协调、美沙石油美元安排与中东资本流向。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;布伦特原油期货&#39;, &#39;沙特阿美股票&#39;, &#39;以色列谢克尔&#39;, &#39;美国国防军工股&#39;, &#39;中东主权债ETF&#39;]</span>
+                            </div>
+                            <div class="market-logic">核协议与关系正常化进展降低中东供应中断风险，原油风险溢价回落；沙特资产因外资准入与安全合作预期获得估值支撑。若谈判破裂或伊朗反应升级，原油与国防军工股将因地缘风险重新定价。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Trump to Hold Up Saudi Nuclear Deal Over Israel No...</span>
+                            <span>Fri, 11 Dec 2026 20:49:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">国防工业</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.2 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.6</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.2</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.5</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/asia/caught-between-trump-and-china-japan-to-boost-defense-spending-c2fc09c6?mod=rss_worldnews" target="_blank">日本设定2031年防务开支达GDP3%目标 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：日本扩军重塑亚太安全与防务产业链，长期外溢显著</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>日本首相表示防务开支将在2031年达到GDP的3%，但仍低于华盛顿方面的要求。日本在中美之间寻求平衡，一方面回应美国盟友责任分担压力，另一方面受财政约束与国内政治制约。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>[&#39;美国：要求日本进一步增加防务开支并承担更多同盟责任&#39;, &#39;日本财务省：关注财政可持续性与国债发行压力&#39;, &#39;日本防务产业：受益于订单扩张与出口限制放松&#39;, &#39;中国与周边国家：关注日本军事正常化与地区安全平衡&#39;]
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>日本防务开支扩张将带动导弹防御、舰艇、航空与网络安全产业链，推动日本防务出口与美日联合研发。中长期看，亚太安全格局更趋阵营化，日本国债供给增加可能推升JGB收益率并影响全球久期定价。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;日本国防军工股&#39;, &#39;美元兑日元&#39;, &#39;日本国债收益率&#39;, &#39;美国防务承包商股票&#39;, &#39;亚太地区安全相关ETF&#39;]</span>
+                            </div>
+                            <div class="market-logic">防务开支扩张提升日本军工企业订单能见度，相关股票获得盈利上修；财政扩张预期推升JGB收益率并支撑日元波动。若美日同盟协作深化，美国防务承包商与联合研发项目受益；若财政担忧加剧，日元与日债面临压力。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Caught Between Trump and China, Japan Sets Big Upl...</span>
+                            <span>Fri, 11 Dec 2026 16:59:00 GMT</span>
+                        </div>
+                    </div>
+            </div>
+
+            <!-- 第二板块：计算技术与开源前沿观察 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">计算技术与开源工程前沿</span>
+                    <span class="section-code">[SEC-02 / COMPUTING & OPEN SOURCE]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI基础模型</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.9</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>9.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.2</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://openai.com/index/introducing-gpt-6-3-astra/" target="_blank">GPT-6.3 Astra 大模型发布 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：模型能力跃升重塑应用成本与竞争格局</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>GPT-6.3 Astra为新一代通用大语言模型，延续大规模预训练与推理优化架构，强调多任务泛化与单位任务成本下降。社区信息显示其性能仅落后Claude Fable 5.2约1分，但单位任务成本约为后者的四分之一。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>在保持接近头部模型基准表现的同时显著降低推理成本，缓解AI应用规模化部署中的单位经济性瓶颈；通过推理效率优化降低延迟与算力消耗，提升高并发场景下的生产可用度。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>模型层竞争从单纯基准分数转向“性能/成本”比，API定价权面临下行压力；应用层开发者将加速迁移至低成本模型，推动AI Agent、客服与内容生成等场景渗透率提升；云厂商与GPU需求受益于推理调用量增长。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;微软与OpenAI生态&#39;, &#39;Anthropic相关商业模型&#39;, &#39;英伟达GPU&#39;, &#39;公有云AI推理服务&#39;, &#39;AI应用软件板块&#39;]</span>
+                            </div>
+                            <div class="market-logic">单位任务成本下降刺激推理需求放量，利好GPU与云推理收入；但模型API价格战压缩头部模型厂商毛利率，迫使差异化竞争转向数据、工具链与安全合规。应用软件公司因成本下降获得毛利率改善，加速AI功能商业化。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50857431" target="_blank">项目原帖: GPT-6.3 Astra...</a>
+                            <span class="stat-badge">930 ★/pts &nbsp;|&nbsp; 529 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">开源基础设施</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.2 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>7.8</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.6</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://openface.co/" target="_blank">OpenFace：开源AI模型永久归档基础设施 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：开源模型永久归档降低供给中断风险，强化社区复用基建</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>OpenFace定位为开源AI模型的永久归档基础设施，提供模型权重、元数据、许可证与版本历史的不可变存储与可复现检索，采用开放标准与分布式存储范式，降低模型下架或平台迁移导致的供应链断裂风险。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>解决开源模型因平台政策、商业收购或仓库删除而消失的问题，提升模型复现性与合规审计能力；为研究机构与企业提供长期可依赖的模型来源，降低对单一模型托管平台的锁定。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>开源AI生态获得类似软件包归档的公共基础设施，增强社区信任与复用；模型托管平台需强化永久性与合规服务，否则面临开发者迁移；企业AI治理与供应链风险管理工具链迎来新需求。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;Hugging Face模型托管平台&#39;, &#39;公有云模型仓库服务&#39;, &#39;开源AI基金会&#39;, &#39;企业MLOps与合规工具链&#39;]</span>
+                            </div>
+                            <div class="market-logic">永久归档降低开源模型供给中断风险，增强企业采用开源模型的信心，利好MLOps与合规审计工具；同时削弱单一模型托管平台的网络效应，推动模型分发向多中心与标准化演进，平台需通过增值服务维持定价权。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50850418" target="_blank">项目原帖: OpenFace – A permanent archive for open-sourc...</a>
+                            <span class="stat-badge">837 ★/pts &nbsp;|&nbsp; 167 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI训练系统</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.5</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.8</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.7</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://arxiv.org/abs/2509.24372" target="_blank">Evolution Strategies 规模化用于LLM微调 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：进化策略扩展大模型微调范式，降低强化学习依赖</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>Evolution Strategies（ES）是一种基于种群搜索的黑盒优化方法，通过扰动参数、评估适应度并迭代更新，实现无需反向传播的梯度无关优化。该方向将ES扩展至大语言模型微调，探索超越强化学习的人类偏好对齐路径。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>缓解RLHF训练中的奖励黑客、训练不稳定与超参数敏感问题；在部分任务上降低对复杂强化学习基础设施的依赖，为黑盒奖励或不可微目标提供可扩展的微调方案。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>训练范式从单一RLHF向ES、DPO与混合方法并行演进，推动训练框架与算力调度多样化；若ES在规模化任务中证明成本优势，将冲击现有RL训练工具链与人才结构，但短期内仍受样本效率与算力开销制约。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;AI训练平台与MLOps&#39;, &#39;GPU算力租赁&#39;, &#39;RLHF工具链厂商&#39;, &#39;大模型实验室&#39;]</span>
+                            </div>
+                            <div class="market-logic">ES规模化若降低RLHF工程复杂度，将减少对专用RL基础设施的依赖，但种群评估仍消耗大量推理算力，整体GPU需求未必下降；训练工具链竞争加剧，平台需支持多范式以维持客户粘性。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50855968" target="_blank">项目原帖: Evolution strategies at scale: LLM fine-tunin...</a>
+                            <span class="stat-badge">162 ★/pts &nbsp;|&nbsp; 36 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">形式化验证</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.6 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.4</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.2</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.3</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://gavinray97.github.io/blog/lean-is-cool-but-have-you-heard-of-dafny" target="_blank">Dafny形式化验证语言受工程界关注 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：形式化验证提升高可靠系统安全与可验证性</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>Dafny是一种验证感知编程语言，内置规范、前置条件与后置条件，通过Boogie中间语言与Z3 SMT求解器在编译期证明程序满足形式化规约，融合编程与数学证明范式。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>针对分布式系统、密码学与安全关键软件，传统测试难以覆盖所有边界条件；Dafny在编码阶段消除整类逻辑错误，降低高可靠性系统的验证成本与上线后故障风险。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>形式化验证从学术工具向云基础设施与区块链安全工程渗透，推动“可验证软件”工程文化；但学习曲线陡峭、与主流语言互操作有限，短期内仍属高价值细分领域，长期可能嵌入CI/CD与安全审计流程。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;公有云安全与合规服务&#39;, &#39;区块链与智能合约审计&#39;, &#39;高可靠嵌入式软件工具链&#39;, &#39;形式化验证咨询与培训&#39;]</span>
+                            </div>
+                            <div class="market-logic">形式化验证降低安全关键系统的事故与合规成本，云厂商与审计机构可将其打包为高毛利安全服务；但工具链小众且人才稀缺，短期内难以颠覆主流开发范式，更多体现为安全溢价与差异化竞争。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=50856392" target="_blank">项目原帖: Lean is cool, but have you heard of Dafny?...</a>
+                            <span class="stat-badge">136 ★/pts &nbsp;|&nbsp; 48 评论/分支</span>
+                        </div>
+                    </div>
+            </div>
+
+        </div>
+
+        <!-- 脚注 -->
+        <div class="footer">
+            多源聚合：CNBC Markets、Wall Street Journal、BBC World News、Hacker News、GitHub Trending。<br>
+            多维评级：宏观（地缘战略 / 市场敏感 / 结构外溢），技术（架构突破 / 商业重塑 / 工程落地）。仅供专业研判参考。
+        </div>
+    </div>
+</body>
+</html>
