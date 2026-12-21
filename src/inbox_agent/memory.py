@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from inbox_agent.config import (
     HISTORY_MEMORY_FILE,
@@ -28,8 +28,8 @@ class ScheduleItem(BaseModel):
     from_addr: str = Field(default="", alias="from")
     tldr: str = ""
     action_items: list[str] = Field(default_factory=list)
-    event_date: datetime
-    event_time: str = ""
+    start_date: datetime
+    end_date: datetime | None = None
     start_time: str = ""
     end_time: str = ""
     timezone: str = "Asia/Shanghai"  # 酒店、航班等跨时区行程明确时区（如 Asia/Tokyo, America/New_York）
@@ -40,11 +40,45 @@ class ScheduleItem(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
-    @field_validator("event_date", mode="before")
+    # TODO(cleanup-next-pr): 线上 state/inbox-agent 完成一次落盘迁移后，下次 PR 删除此历史字段兼容逻辑
+    @model_validator(mode="before")
     @classmethod
-    def _coerce_event_date(cls, v: Any) -> datetime:
+    def _migrate_legacy_fields(cls, data: Any) -> Any:
+        """临时向后兼容：将历史 event_date / event_time 自动迁移填入新字段，后续逻辑仅使用新字段（下次 PR 删除）"""
+        if not isinstance(data, dict):
+            return data
+
+        normalized = dict(data)
+        # 1. 历史 event_date -> start_date
+        if not normalized.get("start_date") and normalized.get("event_date"):
+            normalized["start_date"] = normalized["event_date"]
+
+        # 2. 历史 event_time -> start_time / end_time
+        legacy_time = str(normalized.get("event_time") or "").strip()
+        if legacy_time:
+            if "-" in legacy_time:
+                parts = legacy_time.split("-", 1)
+                if not str(normalized.get("start_time") or "").strip():
+                    normalized["start_time"] = parts[0].strip()
+                if not str(normalized.get("end_time") or "").strip():
+                    normalized["end_time"] = parts[1].strip()
+            elif not str(normalized.get("start_time") or "").strip():
+                normalized["start_time"] = legacy_time
+
+        return normalized
+
+    @field_validator("start_date", mode="before")
+    @classmethod
+    def _coerce_start_date(cls, v: Any) -> datetime:
         if v is None or (isinstance(v, str) and not v.strip()):
-            raise ValueError("event_date 不能为空，日程必须绑定具体日期")
+            raise ValueError("start_date 不能为空，日程必须绑定具体开始日期")
+        return parse_bjt_datetime(v).start_of("day")
+
+    @field_validator("end_date", mode="before")
+    @classmethod
+    def _coerce_end_date(cls, v: Any) -> datetime | None:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
         return parse_bjt_datetime(v).start_of("day")
 
     @field_validator("added_at", "updated_at", mode="before")
@@ -54,10 +88,31 @@ class ScheduleItem(BaseModel):
             return None
         return parse_bjt_datetime(v)
 
+    @model_validator(mode="after")
+    def _validate_date_range(self) -> "ScheduleItem":
+        if self.end_date is not None:
+            start_d = parse_bjt_datetime(self.start_date).in_timezone("Asia/Shanghai").date()
+            end_d = parse_bjt_datetime(self.end_date).in_timezone("Asia/Shanghai").date()
+            if end_d < start_d:
+                raise ValueError("end_date 不能早于 start_date")
+        return self
+
     @property
-    def event_date_str(self) -> str:
-        dt = parse_bjt_datetime(self.event_date)
-        return dt.format("YYYY-MM-DD")
+    def start_date_str(self) -> str:
+        return parse_bjt_datetime(self.start_date).format("YYYY-MM-DD")
+
+    @property
+    def end_date_str(self) -> str:
+        if self.end_date is None:
+            return ""
+        return parse_bjt_datetime(self.end_date).format("YYYY-MM-DD")
+
+    def to_view_dict(self) -> dict[str, Any]:
+        """导出为 JSON-safe 且对邮件模板与工具返回友好的统一字典（仅输出新字段）"""
+        data = self.model_dump(mode="json", by_alias=True)
+        data["start_date"] = self.start_date_str
+        data["end_date"] = self.end_date_str
+        return data
 
 
 class InboxStateData(BaseModel):
@@ -206,14 +261,16 @@ class EncryptedStore:
                 for item in raw_dict["active_schedules"]:
                     if not isinstance(item, dict):
                         continue
-                    ev_date = item.get("event_date")
-                    if not ev_date or not str(ev_date).strip():
+                    # TODO(cleanup-next-pr): 线上状态迁移完成后，下次 PR 删除对历史 event_date / event_time 的兼容转换
+                    raw_start = item.get("start_date") or item.get("event_date")
+                    if not raw_start or not str(raw_start).strip():
                         continue
                     try:
-                        # 规范化旧日期格式
-                        item["event_date"] = parse_bjt_datetime(ev_date).start_of("day").isoformat()
+                        # 规范化旧日期格式并迁移至 start_date
+                        item["start_date"] = parse_bjt_datetime(raw_start).start_of("day").isoformat()
+                        item.pop("event_date", None)
                     except Exception as e:
-                        print(f"[Memory Warning] 迁移跳过无法解析有效日期的旧版日程条目 ({ev_date}): {e}", file=sys.stderr)
+                        print(f"[Memory Warning] 迁移跳过无法解析有效日期的旧版日程条目 ({raw_start}): {e}", file=sys.stderr)
                         continue
 
                     # 补齐/规范化 added_at (必填时间戳，缺失补当前时间)
@@ -237,7 +294,7 @@ class EncryptedStore:
                         item["updated_at"] = None
 
                     # 兼容解耦旧版 event_time (若为 09:30-11:30 区间自动拆分为 start_time/end_time)
-                    old_time = str(item.get("event_time") or "").strip()
+                    old_time = str(item.pop("event_time", "") or "").strip()
                     if old_time and "-" in old_time:
                         parts = old_time.split("-", 1)
                         if not item.get("start_time"):
@@ -318,7 +375,7 @@ class InboxMemory:
                 self.data.total_spam_filtered += 1
 
     def add_schedule(self, schedule_item: ScheduleItem | dict) -> ScheduleItem | None:
-        """将包含具体日期 (event_date) 的日程保存到待办日历池中，按 schedule_id 或 (message_id + title + event_date) 覆盖去重"""
+        """将包含具体开始日期 (start_date) 的日程保存到待办日历池中，按 schedule_id 或 (message_id + title + start_date) 覆盖去重"""
         try:
             if isinstance(schedule_item, dict):
                 title = schedule_item.get("title") or schedule_item.get("subject") or "未命名日程"
@@ -330,12 +387,12 @@ class InboxMemory:
             print(f"[Memory Warning] 日程数据非法，跳过加入待办池: {e}", file=sys.stderr)
             return None
 
-        item_ev_date = parse_bjt_datetime(item.event_date).start_of("day")
+        item_start_date = parse_bjt_datetime(item.start_date).start_of("day")
 
-        # 依据 schedule_id 或 (message_id + title + event_date) 查重与就地覆盖更新
+        # 依据 schedule_id 或 (message_id + title + start_date) 查重与就地覆盖更新
         for existing in self.data.active_schedules:
-            existing_ev_date = parse_bjt_datetime(existing.event_date).start_of("day")
-            same_date = existing_ev_date.date() == item_ev_date.date()
+            existing_start_date = parse_bjt_datetime(existing.start_date).start_of("day")
+            same_date = existing_start_date.date() == item_start_date.date()
             match = False
             if item.schedule_id and existing.schedule_id == item.schedule_id:
                 match = True
@@ -355,10 +412,10 @@ class InboxMemory:
                 existing.from_addr = item.from_addr or existing.from_addr
                 existing.tldr = item.tldr or existing.tldr
                 existing.action_items = item.action_items or existing.action_items
-                existing.event_date = item_ev_date
-                existing.event_time = item.event_time or existing.event_time
-                existing.start_time = item.start_time or existing.start_time
-                existing.end_time = item.end_time or existing.end_time
+                existing.start_date = item_start_date
+                existing.end_date = item.end_date
+                existing.start_time = item.start_time
+                existing.end_time = item.end_time
                 existing.timezone = item.timezone or existing.timezone
                 existing.advance_days = item.advance_days
                 existing.priority = item.priority
@@ -370,10 +427,11 @@ class InboxMemory:
 
     def get_due_schedules(self, today_str: str = "", now: datetime | None = None) -> list[dict]:
         """
-        获取当前需要提醒的日程列表：
-        - 今天到期 (days_left == 0)
-        - 预警期内 (0 < days_left <= advance_days)
-        - 已逾期 1 天 (days_left == -1)；逾期 1 天以上直接过滤不显示
+        获取当前需要提醒的日程列表（支持跨天起止区间）：
+        - 今天到期 / 今天开始 (start_delta == 0)
+        - 进行中 (start_delta < 0 <= end_delta，含跨天日程最后一天)
+        - 预警期内 (0 < start_delta <= advance_days)
+        - 已逾期 1 天 (end_delta == -1)；逾期 1 天以上直接过滤不显示
         """
         if now is not None:
             now_dt = parse_bjt_datetime(now)
@@ -385,32 +443,43 @@ class InboxMemory:
         today_date = now_dt.in_timezone("Asia/Shanghai").date()
         due_list = []
         for item in self.data.active_schedules:
-            ev_dt = parse_bjt_datetime(item.event_date).in_timezone("Asia/Shanghai").start_of("day")
-            ev_date = ev_dt.date()
-            delta_days = (ev_date - today_date).days
+            start_dt = parse_bjt_datetime(item.start_date).in_timezone("Asia/Shanghai").start_of("day")
+            start_date = start_dt.date()
+            if item.end_date is not None:
+                end_dt = parse_bjt_datetime(item.end_date).in_timezone("Asia/Shanghai").start_of("day")
+                effective_end_date = end_dt.date()
+            else:
+                effective_end_date = start_date
+
+            start_delta = (start_date - today_date).days
+            end_delta = (effective_end_date - today_date).days
+            is_multi_day = effective_end_date > start_date
             advance = item.advance_days
 
-            item_dict = item.model_dump(mode="json", by_alias=True)
-            item_dict["event_date"] = ev_dt.format("YYYY-MM-DD")
-            if delta_days == 0:
-                item_dict["due_status"] = "今天到期"
+            item_dict = item.to_view_dict()
+            if start_delta == 0:
+                item_dict["due_status"] = "今天开始" if is_multi_day else "今天到期"
                 item_dict["days_left"] = 0
                 due_list.append(item_dict)
-            elif 0 < delta_days <= advance:
-                item_dict["due_status"] = f"还剩 {delta_days} 天"
-                item_dict["days_left"] = delta_days
+            elif start_delta < 0 <= end_delta:
+                item_dict["due_status"] = "今日结束" if end_delta == 0 else f"进行中（剩 {end_delta} 天）"
+                item_dict["days_left"] = 0
                 due_list.append(item_dict)
-            elif delta_days == -1:
+            elif 0 < start_delta <= advance:
+                item_dict["due_status"] = f"还剩 {start_delta} 天"
+                item_dict["days_left"] = start_delta
+                due_list.append(item_dict)
+            elif end_delta == -1:
                 item_dict["due_status"] = "已逾期 1 天"
                 item_dict["days_left"] = -1
                 due_list.append(item_dict)
-            # 逾期 1 天以上 (delta_days < -1) 不再纳入提醒视图
+            # 逾期 1 天以上 (end_delta < -1) 不再纳入提醒视图
 
         due_list.sort(key=lambda x: x.get("days_left", 999))
         return due_list
 
     def prune_expired_schedules(self, today_str: str = "", now: datetime | None = None):
-        """清理已过期超过 3 天的历史日程"""
+        """清理已结束超过 3 天的历史日程（跨天日程按结束日期计算）"""
         if now is not None:
             now_dt = parse_bjt_datetime(now)
         elif today_str:
@@ -421,17 +490,15 @@ class InboxMemory:
         today_date = now_dt.in_timezone("Asia/Shanghai").date()
         retained = []
         for item in self.data.active_schedules:
-            ev_date = parse_bjt_datetime(item.event_date).in_timezone("Asia/Shanghai").date()
-            if (today_date - ev_date).days <= 3:
+            ref_dt = item.end_date if item.end_date is not None else item.start_date
+            ref_date = parse_bjt_datetime(ref_dt).in_timezone("Asia/Shanghai").date()
+            if (today_date - ref_date).days <= 3:
                 retained.append(item)
         self.data.active_schedules = retained
 
     def get_active_schedules(self) -> list[dict]:
         """获取当前所有活跃待办日程 (返回 JSON-safe 字典，防止进入 json.dumps 时因 DateTime 导致 TypeError)"""
-        return [
-            {**item.model_dump(mode="json", by_alias=True), "event_date": item.event_date_str}
-            for item in self.data.active_schedules
-        ]
+        return [item.to_view_dict() for item in self.data.active_schedules]
 
     def remove_schedule(self, schedule_id: str) -> bool:
         """根据唯一 schedule_id 明确移除指定日程条目，返回是否成功删除"""
@@ -453,7 +520,7 @@ class InboxMemory:
         removed = []
         for item in self.data.active_schedules:
             if item.message_id == target_msg_id:
-                removed.append({**item.model_dump(mode="json", by_alias=True), "event_date": item.event_date_str})
+                removed.append(item.to_view_dict())
             else:
                 retained.append(item)
         self.data.active_schedules = retained
