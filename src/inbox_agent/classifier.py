@@ -46,8 +46,10 @@ def classify_email(email: Email, api_key: str, my_email: str = "") -> dict:
             "priority": "P2",
             "tldr": subject[:30],
             "action_items": [],
-            "event_time": "",
-            "event_date": "",
+            "start_date": "",
+            "end_date": "",
+            "start_time": "",
+            "end_time": "",
             "reason": "系统内建CI报告规则白名单",
             "is_internal_ci": True,
         }
@@ -65,8 +67,10 @@ def classify_email(email: Email, api_key: str, my_email: str = "") -> dict:
             "priority": "P2",
             "tldr": subject[:30],
             "action_items": [],
-            "event_time": "",
-            "event_date": "",
+            "start_date": "",
+            "end_date": "",
+            "start_time": "",
+            "end_time": "",
             "reason": "来自本人的自发/往来邮件",
             "is_internal_ci": False,
         }
@@ -119,8 +123,10 @@ def classify_email(email: Email, api_key: str, my_email: str = "") -> dict:
                     parsed["tldr"] = (tldr if isinstance(tldr, str) and tldr.strip() else subject[:30]).replace("\n", " ").strip()
                     action_items = parsed.get("action_items")
                     parsed["action_items"] = action_items if isinstance(action_items, list) else []
-                    parsed["event_time"] = (parsed.get("event_time") or "").strip()
-                    parsed["event_date"] = (parsed.get("event_date") or "").strip()
+                    parsed["start_date"] = (parsed.get("start_date") or "").strip()
+                    parsed["end_date"] = (parsed.get("end_date") or "").strip()
+                    parsed["start_time"] = (parsed.get("start_time") or "").strip()
+                    parsed["end_time"] = (parsed.get("end_time") or "").strip()
                     # 智能提取提前通知天数
                     try:
                         adv = int(parsed.get("advance_days", 0))
@@ -214,8 +220,10 @@ def classify_history_email(email: Email, api_key: str, my_email: str = "") -> di
                     parsed["tldr"] = (tldr if isinstance(tldr, str) and tldr.strip() else subject[:30]).replace("\n", " ").strip()
                     action_items = parsed.get("action_items")
                     parsed["action_items"] = action_items if isinstance(action_items, list) else []
-                    parsed["event_date"] = (parsed.get("event_date") or "").strip()
-                    parsed["event_time"] = (parsed.get("event_time") or "").strip()
+                    parsed["start_date"] = (parsed.get("start_date") or "").strip()
+                    parsed["end_date"] = (parsed.get("end_date") or "").strip()
+                    parsed["start_time"] = (parsed.get("start_time") or "").strip()
+                    parsed["end_time"] = (parsed.get("end_time") or "").strip()
                     try:
                         parsed["advance_days"] = max(0, min(int(parsed.get("advance_days", 0)), 30))
                     except Exception:

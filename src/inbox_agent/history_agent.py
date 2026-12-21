@@ -124,10 +124,13 @@ def main():
             tldr = decision.get("tldr", "")
 
             # 若发现依然包含有效的未来日程或关键跟进事项，写入待办池
-            if decision.get("has_active_schedule") and decision.get("event_date"):
+            if decision.get("has_active_schedule") and decision.get("start_date"):
                 merged_schedule = {**item.to_dict(), **decision}
                 inbox_memory.add_schedule(merged_schedule)
-                print(f"  [发现有效待办] '{subject}' -> 日期: {decision.get('event_date')} ({tldr})")
+                end_date = decision.get("end_date")
+                start_date = decision.get("start_date")
+                date_desc = f"{start_date} ~ {end_date}" if end_date and end_date != start_date else start_date
+                print(f"  [发现有效待办] '{subject}' -> 日期: {date_desc} ({tldr})")
 
             if action == "delete":
                 if uid:

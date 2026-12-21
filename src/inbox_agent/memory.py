@@ -234,8 +234,15 @@ class EncryptedStore:
                 for item in raw_dict["active_schedules"]:
                     if not isinstance(item, dict):
                         continue
+                    # 显式丢弃残余历史键，保持迁移幂等
+                    legacy_event_date = item.pop("event_date", None)
+                    item.pop("event_time", None)
                     raw_start = item.get("start_date")
                     if not raw_start or not str(raw_start).strip():
+                        print(
+                            f"[Memory Warning] 迁移跳过缺少 start_date 的旧版日程条目 (title={item.get('title')!r}, legacy_event_date={legacy_event_date!r})",
+                            file=sys.stderr,
+                        )
                         continue
                     try:
                         # 规范化开始日期格式
