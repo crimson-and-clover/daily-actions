@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import openai
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from inbox_agent.imap import (
     LABEL_SPECS,
@@ -101,16 +101,46 @@ class CreateCalendarEventArgs(BaseModel):
     """仅保存本人已确认参与、被明确安排或必须办理的日程；普通活动邀请不创建。须先读完整邮件并调用 list_calendar_events 核对已有日程"""
 
     title: str = Field(description="日程标题 (如：季度战略复盘会、信用卡还款日、酒店入住)")
-    event_date: str = Field(description="具体日期 (格式严格为 YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start_date: str = Field(description="日程开始日期 (格式严格为 YYYY-MM-DD；单日事项或 DDL 填该日期)", pattern=r"^\d{4}-\d{2}-\d{2}$")
+    end_date: str = Field(
+        default="",
+        description="日程结束日期 (可选，格式严格为 YYYY-MM-DD；跨天航班/酒店/会议/多日面试期必须填写，单日事项可留空或填与 start_date 相同)",
+        pattern=r"^$|^\d{4}-\d{2}-\d{2}$",
+    )
     message_id: str = Field(description="关联邮件的全局唯一 Message-ID (RFC 822)")
     start_time: str = Field(default="", description="日程开始具体时间 (如 '09:30' 或 '14:00'，格式为 HH:mm；全天日程留空)")
-    end_time: str = Field(default="", description="日程结束具体时间 (可选，如 '11:30' 或 '16:00'，格式为 HH:mm)")
-    event_time: str = Field(default="", description="兼容历史入参，具体时间点或区间 (如: '14:00' 或 '09:30-11:30')")
+    end_time: str = Field(default="", description="日程结束具体时间 (如 '11:30' 或 '16:00'，格式为 HH:mm；邮件明确提及结束/抵达时间时必须填写)")
     timezone: str = Field(default="Asia/Shanghai", description="日程时区，默认 'Asia/Shanghai'")
     advance_days: int = Field(default=3, description="提前几天开始在简报中预警提醒 (默认 3 天)")
     action_items: list[str] = Field(default_factory=list, description="提取的具体行动项列表")
     priority: str = Field(default="P1", description="优先级 (P0=紧急重要, P1=重要待办, P2=常规提醒)")
     tldr: str = Field(default="", description="日程背景一句话说明")
+
+    # TODO(cleanup-next-pr): 确认无旧调用方传入 event_date / event_time 后，下次 PR 删除此兼容转换器
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_legacy_args(cls, data: Any) -> Any:
+        """临时向后兼容：若旧调用方传入 event_date / event_time，自动映射到新字段并屏蔽旧字段（下次 PR 删除）"""
+        if not isinstance(data, dict):
+            return data
+
+        normalized = dict(data)
+        legacy_date = normalized.pop("event_date", None)
+        if not normalized.get("start_date") and legacy_date is not None:
+            normalized["start_date"] = legacy_date
+
+        legacy_time = str(normalized.pop("event_time", "") or "").strip()
+        if legacy_time:
+            if "-" in legacy_time:
+                parts = legacy_time.split("-", 1)
+                if not str(normalized.get("start_time") or "").strip():
+                    normalized["start_time"] = parts[0].strip()
+                if not str(normalized.get("end_time") or "").strip():
+                    normalized["end_time"] = parts[1].strip()
+            elif not str(normalized.get("start_time") or "").strip():
+                normalized["start_time"] = legacy_time
+
+        return normalized
 
 
 class ListCalendarEventsArgs(BaseModel):
@@ -251,51 +281,53 @@ def _handle_create_calendar_event(args: CreateCalendarEventArgs, ctx: ToolContex
         }
 
     title = args.title.strip()
-    event_date = args.event_date.strip()
+    start_date = args.start_date.strip()
+    end_date = args.end_date.strip()
     m_id = (args.message_id or "").strip()
 
-    if not title or not event_date:
-        return {"status": "error", "message": "title 和 event_date 不能为空"}
+    if not title or not start_date:
+        return {"status": "error", "message": "title 和 start_date 不能为空"}
     if not m_id:
         return {
             "status": "error",
             "message": "message_id 不能为空，日程必须绑定具体邮件的全局 Message-ID",
         }
 
-    # 严格真实日历日期校验 (仅基于 event_date 校验年月日有效性，规避 event_time 区间干扰)
+    # 严格真实日历日期校验
     try:
-        event_dt = parse_bjt_datetime(event_date).start_of("day")
+        start_dt = parse_bjt_datetime(start_date).start_of("day")
     except Exception:
         return {
             "status": "error",
-            "message": f"event_date '{event_date}' 不是合法的日历日期 (格式须为 YYYY-MM-DD 且日期真实存在)",
+            "message": f"start_date '{start_date}' 不是合法的日历日期 (格式须为 YYYY-MM-DD 且日期真实存在)",
         }
 
-    # 强类型基准日校验：若事件日期早于今日（北京时间），防御性拦截加入日程池
+    end_dt = None
+    if end_date:
+        try:
+            end_dt = parse_bjt_datetime(end_date).start_of("day")
+        except Exception:
+            return {
+                "status": "error",
+                "message": f"end_date '{end_date}' 不是合法的日历日期 (格式须为 YYYY-MM-DD 且日期真实存在)",
+            }
+        if end_dt.date() < start_dt.date():
+            return {
+                "status": "error",
+                "message": f"end_date '{end_date}' 不能早于 start_date '{start_date}'",
+            }
+
+    # 强类型基准日校验：按结束日期（无 end_date 则按 start_date）判断，已过期失效则拦截
     now_bjt = get_now_bjt().start_of("day")
-    if event_dt.date() < now_bjt.date():
+    effective_end_dt = end_dt if end_dt is not None else start_dt
+    if effective_end_dt.date() < now_bjt.date():
         return {
             "status": "ignored",
-            "message": f"日程日期 {event_dt.format('YYYY-MM-DD')} 早于今日基准日 {now_bjt.format('YYYY-MM-DD')}，已过期失效，无需加入日程池",
+            "message": f"日程结束日期 {effective_end_dt.format('YYYY-MM-DD')} 早于今日基准日 {now_bjt.format('YYYY-MM-DD')}，已过期失效，无需加入日程池",
         }
 
-    # 结构化提取展示时间：优先采用 start_time 与 end_time，兼容传统 event_time
     start_t = args.start_time.strip()
     end_t = args.end_time.strip()
-    if start_t and end_t:
-        display_time = f"{start_t} - {end_t}"
-    elif start_t:
-        display_time = start_t
-    elif args.event_time.strip():
-        display_time = args.event_time.strip()
-        if "-" in display_time:
-            parts = display_time.split("-", 1)
-            start_t = parts[0].strip()
-            end_t = parts[1].strip()
-        else:
-            start_t = display_time
-    else:
-        display_time = ""
 
     email_info: dict[str, Any] = {}
 
@@ -325,8 +357,8 @@ def _handle_create_calendar_event(args: CreateCalendarEventArgs, ctx: ToolContex
             "message": f"Message-ID '{m_id}' 在当前上下文或邮箱中未检索到真实邮件，请确认 Message-ID 是否正确",
         }
 
-    # 日程全局唯一 ID 仅跟随 Message-ID + 标题 + 日期派生
-    seed = f"{m_id}|{title}|{event_dt.format('YYYY-MM-DD')}"
+    # 日程全局唯一 ID 仅跟随 Message-ID + 标题 + 开始日期派生
+    seed = f"{m_id}|{title}|{start_dt.format('YYYY-MM-DD')}"
     derived_schedule_id = hashlib.sha1(seed.encode("utf-8")).hexdigest()[:12]
 
     schedule_payload = {
@@ -335,8 +367,8 @@ def _handle_create_calendar_event(args: CreateCalendarEventArgs, ctx: ToolContex
         "subject": email_info.get("subject", title),
         "from_addr": email_info.get("from_addr", ""),
         "title": title,
-        "event_date": event_dt,
-        "event_time": display_time,
+        "start_date": start_dt,
+        "end_date": end_dt,
         "start_time": start_t,
         "end_time": end_t,
         "timezone": args.timezone.strip() or "Asia/Shanghai",
@@ -351,15 +383,26 @@ def _handle_create_calendar_event(args: CreateCalendarEventArgs, ctx: ToolContex
     # 即时落盘保存状态，防止进程中断导致日程丢失
     ctx.memory.save()
     # 强制 mode="json" 导出，确保 DateTime 对象序列化为字符串，防止 engine.py json.dumps 崩溃
-    item_dict = (
-        {**item.model_dump(mode="json"), "event_date": item.event_date_str}
-        if item is not None
-        else {**schedule_payload, "event_date": event_dt.format("YYYY-MM-DD")}
-    )
+    if item is not None and hasattr(item, "to_view_dict"):
+        item_dict = item.to_view_dict()
+    elif item is not None:
+        item_dict = {
+            **item.model_dump(mode="json"),
+            "start_date": start_dt.format("YYYY-MM-DD"),
+            "end_date": end_dt.format("YYYY-MM-DD") if end_dt is not None else "",
+        }
+    else:
+        item_dict = {
+            **schedule_payload,
+            "from": schedule_payload["from_addr"],
+            "start_date": start_dt.format("YYYY-MM-DD"),
+            "end_date": end_dt.format("YYYY-MM-DD") if end_dt is not None else "",
+        }
 
+    date_desc = f"{start_date} ~ {end_date}" if end_date and end_date != start_date else start_date
     return {
         "status": "success",
-        "message": f"成功创建日程: {title} ({event_date})",
+        "message": f"成功创建日程: {title} ({date_desc})",
         "schedule": item_dict,
     }
 
