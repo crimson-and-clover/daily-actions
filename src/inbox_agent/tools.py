@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import openai
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from inbox_agent.imap import (
     LABEL_SPECS,
@@ -115,32 +115,6 @@ class CreateCalendarEventArgs(BaseModel):
     action_items: list[str] = Field(default_factory=list, description="提取的具体行动项列表")
     priority: str = Field(default="P1", description="优先级 (P0=紧急重要, P1=重要待办, P2=常规提醒)")
     tldr: str = Field(default="", description="日程背景一句话说明")
-
-    # TODO(cleanup-next-pr): 确认无旧调用方传入 event_date / event_time 后，下次 PR 删除此兼容转换器
-    @model_validator(mode="before")
-    @classmethod
-    def _migrate_legacy_args(cls, data: Any) -> Any:
-        """临时向后兼容：若旧调用方传入 event_date / event_time，自动映射到新字段并屏蔽旧字段（下次 PR 删除）"""
-        if not isinstance(data, dict):
-            return data
-
-        normalized = dict(data)
-        legacy_date = normalized.pop("event_date", None)
-        if not normalized.get("start_date") and legacy_date is not None:
-            normalized["start_date"] = legacy_date
-
-        legacy_time = str(normalized.pop("event_time", "") or "").strip()
-        if legacy_time:
-            if "-" in legacy_time:
-                parts = legacy_time.split("-", 1)
-                if not str(normalized.get("start_time") or "").strip():
-                    normalized["start_time"] = parts[0].strip()
-                if not str(normalized.get("end_time") or "").strip():
-                    normalized["end_time"] = parts[1].strip()
-            elif not str(normalized.get("start_time") or "").strip():
-                normalized["start_time"] = legacy_time
-
-        return normalized
 
 
 class ListCalendarEventsArgs(BaseModel):

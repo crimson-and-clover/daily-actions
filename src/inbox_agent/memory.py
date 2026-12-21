@@ -40,33 +40,6 @@ class ScheduleItem(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
-    # TODO(cleanup-next-pr): 线上 state/inbox-agent 完成一次落盘迁移后，下次 PR 删除此历史字段兼容逻辑
-    @model_validator(mode="before")
-    @classmethod
-    def _migrate_legacy_fields(cls, data: Any) -> Any:
-        """临时向后兼容：将历史 event_date / event_time 自动迁移填入新字段，后续逻辑仅使用新字段（下次 PR 删除）"""
-        if not isinstance(data, dict):
-            return data
-
-        normalized = dict(data)
-        # 1. 历史 event_date -> start_date
-        if not normalized.get("start_date") and normalized.get("event_date"):
-            normalized["start_date"] = normalized["event_date"]
-
-        # 2. 历史 event_time -> start_time / end_time
-        legacy_time = str(normalized.get("event_time") or "").strip()
-        if legacy_time:
-            if "-" in legacy_time:
-                parts = legacy_time.split("-", 1)
-                if not str(normalized.get("start_time") or "").strip():
-                    normalized["start_time"] = parts[0].strip()
-                if not str(normalized.get("end_time") or "").strip():
-                    normalized["end_time"] = parts[1].strip()
-            elif not str(normalized.get("start_time") or "").strip():
-                normalized["start_time"] = legacy_time
-
-        return normalized
-
     @field_validator("start_date", mode="before")
     @classmethod
     def _coerce_start_date(cls, v: Any) -> datetime:
@@ -261,14 +234,12 @@ class EncryptedStore:
                 for item in raw_dict["active_schedules"]:
                     if not isinstance(item, dict):
                         continue
-                    # TODO(cleanup-next-pr): 线上状态迁移完成后，下次 PR 删除对历史 event_date / event_time 的兼容转换
-                    raw_start = item.get("start_date") or item.get("event_date")
+                    raw_start = item.get("start_date")
                     if not raw_start or not str(raw_start).strip():
                         continue
                     try:
-                        # 规范化旧日期格式并迁移至 start_date
+                        # 规范化开始日期格式
                         item["start_date"] = parse_bjt_datetime(raw_start).start_of("day").isoformat()
-                        item.pop("event_date", None)
                     except Exception as e:
                         print(f"[Memory Warning] 迁移跳过无法解析有效日期的旧版日程条目 ({raw_start}): {e}", file=sys.stderr)
                         continue
@@ -292,17 +263,6 @@ class EncryptedStore:
                             item["updated_at"] = None
                     else:
                         item["updated_at"] = None
-
-                    # 兼容解耦旧版 event_time (若为 09:30-11:30 区间自动拆分为 start_time/end_time)
-                    old_time = str(item.pop("event_time", "") or "").strip()
-                    if old_time and "-" in old_time:
-                        parts = old_time.split("-", 1)
-                        if not item.get("start_time"):
-                            item["start_time"] = parts[0].strip()
-                        if not item.get("end_time"):
-                            item["end_time"] = parts[1].strip()
-                    elif old_time and not item.get("start_time"):
-                        item["start_time"] = old_time
 
                     cleaned_schedules.append(item)
                 raw_dict["active_schedules"] = cleaned_schedules
