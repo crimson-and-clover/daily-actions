@@ -383,14 +383,8 @@ def _handle_create_calendar_event(args: CreateCalendarEventArgs, ctx: ToolContex
     # 即时落盘保存状态，防止进程中断导致日程丢失
     ctx.memory.save()
     # 强制 mode="json" 导出，确保 DateTime 对象序列化为字符串，防止 engine.py json.dumps 崩溃
-    if item is not None and hasattr(item, "to_view_dict"):
+    if item is not None:
         item_dict = item.to_view_dict()
-    elif item is not None:
-        item_dict = {
-            **item.model_dump(mode="json"),
-            "start_date": start_dt.format("YYYY-MM-DD"),
-            "end_date": end_dt.format("YYYY-MM-DD") if end_dt is not None else "",
-        }
     else:
         item_dict = {
             **schedule_payload,
