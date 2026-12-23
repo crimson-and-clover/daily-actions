@@ -264,6 +264,125 @@ class TestMessageRepoImapCorrectnessAndBatching(unittest.TestCase):
         self.assertEqual(body_chunks, [[5, 3], [2]])
         self.assertEqual([e.uid for e in emails], [5, 3, 2])
 
+    def test_route_emails_invalidates_all_attempted_uids_and_cross_folder_copies_on_failure(self):
+        """验证分流部分失败或纯异常时，全部尝试分流的 UID 及跨目录同 Message-ID 缓存均被失效"""
+        from inbox_agent.imap.labels import PartialRouteError
+        from inbox_agent.tools import ToolContext, execute_tool
+
+        dt = parse_bjt_datetime("2026-12-23 12:00:00")
+        self.mock_client.search.return_value = [1, 2, 3]
+        self.mock_client.fetch.return_value = {
+            uid: {
+                b"BODY[]": _raw_email(f"主题{uid}", f"<m-{uid}>", body=f"正文{uid}"),
+                b"INTERNALDATE": dt,
+                b"X-GM-LABELS": (b"\\Inbox",),
+            }
+            for uid in (1, 2, 3)
+        }
+        emails = self.repo.fetch_emails(code="inbox", criteria=["ALL"], limit=10)
+        # 模拟 2 号邮件同时在另一个目录缓存过副本
+        self.repo._email_cache[("归档", 99)] = emails[1]
+
+        ctx = ToolContext(
+            connection=self.mock_conn,
+            repo=self.repo,
+            label_service=MagicMock(),
+            flag_service=MagicMock(),
+            draft_service=MagicMock(),
+            memory=MagicMock(),
+            current_code="inbox",
+            current_emails=emails,
+        )
+        for e in emails:
+            ctx.fully_read_emails[("INBOX", e.uid)] = e.message_id
+
+        # 1. PartialRouteError: 1 核验成功，2 未核验 -> 1 和 2 及跨目录同 message_id 副本全部失效，3 保留
+        ctx.label_service.route_emails.side_effect = PartialRouteError([1], RuntimeError("核验中断"))
+        res = execute_tool(
+            "route_emails",
+            {
+                "emails": [
+                    {"email_uid": 1, "tldr": "归档1"},
+                    {"email_uid": 2, "tldr": "归档2"},
+                ],
+                "destination": "promotions",
+            },
+            ctx,
+        )
+        self.assertEqual(res["status"], "partial_success")
+        self.assertNotIn(("INBOX", 1), self.repo._email_cache)
+        self.assertNotIn(("INBOX", 2), self.repo._email_cache)
+        self.assertNotIn(("归档", 99), self.repo._email_cache)
+        self.assertIn(("INBOX", 3), self.repo._email_cache)
+
+        # 2. 纯异常路径：尝试分流 3 号抛出 RuntimeError -> 3 号缓存同样失效
+        ctx.label_service.route_emails.side_effect = RuntimeError("网络闪断")
+        err_res = execute_tool(
+            "route_emails",
+            {"emails": [{"email_uid": 3, "tldr": "移入垃圾"}], "destination": "spam"},
+            ctx,
+        )
+        self.assertEqual(err_res["status"], "error")
+        self.assertNotIn(("INBOX", 3), self.repo._email_cache)
+
+    def test_real_select_uidvalidity_change_rejects_stale_batch_writes(self):
+        """验证通过真实 ImapConnection.select_folder 感知 UIDVALIDITY 变化后拒绝旧批次写入并清空缓存"""
+        from inbox_agent.tools import ToolContext, execute_tool
+
+        dt = parse_bjt_datetime("2026-12-23 12:00:00")
+        conn = ImapConnection(username="u@example.com", password="pwd")
+        fake_client = MagicMock()
+        fake_client.select_folder.return_value = {b"UIDVALIDITY": 1001}
+        fake_client.search.return_value = [10]
+        fake_client.fetch.return_value = {
+            10: {
+                b"BODY[]": _raw_email("重要通知", "<m-10>", body="正文"),
+                b"INTERNALDATE": dt,
+                b"X-GM-LABELS": (b"\\Inbox",),
+            }
+        }
+        conn._client = fake_client
+
+        repo = MessageRepo(conn)
+        emails = repo.fetch_emails(code="inbox", criteria=["ALL"], limit=5)
+        self.assertEqual(conn.folder_uidvalidity["INBOX"], 1001)
+        self.assertIn(("INBOX", 10), repo._email_cache)
+
+        ctx = ToolContext(
+            connection=conn,
+            repo=repo,
+            label_service=MagicMock(),
+            flag_service=MagicMock(),
+            draft_service=MagicMock(),
+            memory=MagicMock(),
+            current_code="inbox",
+            current_emails=emails,
+        )
+        ctx.batch_uidvalidity["INBOX"] = 1001
+        ctx.fully_read_emails[("INBOX", 10)] = "<m-10>"
+
+        # 服务端目录重建：后续 SELECT 返回新的 UIDVALIDITY 2002
+        fake_client.select_folder.return_value = {b"UIDVALIDITY": 2002}
+
+        route_res = execute_tool(
+            "route_emails",
+            {"emails": [{"email_uid": 10, "tldr": "归档"}], "destination": "archive"},
+            ctx,
+        )
+        self.assertEqual(route_res["code"], "uidvalidity_changed")
+        ctx.label_service.route_emails.assert_not_called()
+        self.assertNotIn(("INBOX", 10), repo._email_cache)
+
+        flag_res = execute_tool("mark_email_flags", {"email_uids": [10], "is_read": True}, ctx)
+        self.assertEqual(flag_res["code"], "uidvalidity_changed")
+        ctx.flag_service.mark_flags.assert_not_called()
+
+    def test_read_email_content_handles_none_fetch_record_gracefully(self):
+        """验证 IMAPClient 返回 {uid: None} 时抛出预期 ValueError 而非 AttributeError"""
+        self.mock_client.fetch.return_value = {404: None}
+        with self.assertRaises(ValueError):
+            self.repo.read_email_content(404, code="inbox")
+
 
 if __name__ == "__main__":
     unittest.main()

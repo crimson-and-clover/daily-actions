@@ -141,6 +141,7 @@ def main():
         inbox_tracker.register_batch_emails(rule_filtered_emails)
         verified_uids: set[int] = set()
         if rule_uids:
+            rule_message_ids = [e.message_id for e in rule_filtered_emails if e.message_id]
             try:
                 label_service.route_emails(uids=rule_uids, destination="system_notification")
                 verified_uids.update(rule_uids)
@@ -149,9 +150,8 @@ def main():
                 print(f"[规则预过滤 Warning] 已核验归档 {len(verified_uids)}/{len(rule_uids)} 封，分流中断: {e}", file=sys.stderr)
             except Exception as e:
                 print(f"[规则预过滤 Warning] 归档内部 CI 邮件失败: {e}，跳过标记已处理以便下次重试", file=sys.stderr)
-
-        if verified_uids:
-            repo.invalidate_cache(folder="INBOX", uids=list(verified_uids))
+            finally:
+                repo.invalidate_cache(folder="INBOX", uids=rule_uids, message_ids=rule_message_ids)
 
         verified_ids = [e.message_id for e in rule_filtered_emails if e.uid in verified_uids and e.message_id]
         if verified_ids:

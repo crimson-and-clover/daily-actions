@@ -116,11 +116,21 @@ class MessageRepo:
         self,
         folder: str | None = None,
         uids: Sequence[int] | None = None,
+        message_ids: Sequence[str] | None = None,
     ) -> None:
-        """精准失效指定目录与 UID 的缓存；省略参数时清理对应目录或全部缓存。"""
+        """精准失效指定目录/UID 及同 Message-ID 的跨目录缓存；省略参数时清理对应目录或全部缓存。"""
+        if message_ids:
+            target_ids = {mid for mid in message_ids if mid}
+            if target_ids:
+                self._email_cache = {
+                    k: v for k, v in self._email_cache.items() if v.message_id not in target_ids
+                }
+
         if folder is None:
-            self._email_cache.clear()
-            self._cache_uidvalidity.clear()
+            if message_ids is None:
+                self._email_cache.clear()
+                self._cache_uidvalidity.clear()
+                self._cache_client_id = None
             return
         if uids is None:
             self._email_cache = {k: v for k, v in self._email_cache.items() if k[0] != folder}
@@ -277,11 +287,12 @@ class MessageRepo:
         if not fetch_data or email_uid not in fetch_data:
             raise KeyError(f"在目录 {folder} 中未找到 UID 为 {email_uid} 的邮件")
 
-        raw_bytes = _extract_raw_email_bytes(fetch_data[email_uid])
+        record = fetch_data.get(email_uid) or {}
+        raw_bytes = _extract_raw_email_bytes(record)
         if not raw_bytes:
             raise ValueError(f"UID 为 {email_uid} 的邮件内容为空")
 
-        internal_dt = fetch_data[email_uid].get(b"INTERNALDATE")
+        internal_dt = record.get(b"INTERNALDATE")
         parsed = parse_email_message(raw_bytes, internal_date=internal_dt)
 
         return _format_content_result(
@@ -382,7 +393,11 @@ class MessageRepo:
                 criteria.extend([b"FROM", clean_sender.encode("utf-8")])
             if clean_query:
                 criteria.extend([b"TEXT", clean_query.encode("utf-8")])
-            uids = client.search(criteria if criteria else [b"ALL"])
+            has_non_ascii = any(not ch.isascii() for ch in (clean_sender + clean_query))
+            if has_non_ascii:
+                uids = client.search(criteria if criteria else [b"ALL"], charset="UTF-8")
+            else:
+                uids = client.search(criteria if criteria else [b"ALL"])
 
         if not uids:
             return []

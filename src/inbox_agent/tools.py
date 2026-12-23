@@ -158,11 +158,32 @@ class ToolContext:
     calendar_checked: bool = field(default=False, init=False)
     # 真实目录名 + UID -> Message-ID，避免不同目录的 UID 碰撞。
     fully_read_emails: dict[tuple[str, int], str] = field(default_factory=dict, init=False)
+    # 批次开始时快照的目录 UIDVALIDITY，防止目录重建后用旧 UID 执行写操作。
+    batch_uidvalidity: dict[str, int] = field(default_factory=dict, init=False)
 
 
 # ==============================================================================
 # 3. 模块化工具处理器实现 (Modular Tool Handlers)
 # ==============================================================================
+
+
+def _check_uidvalidity_unchanged(folder: str, ctx: ToolContext) -> dict[str, Any] | None:
+    """在写操作 SELECT 目录后校验 UIDVALIDITY，若目录已重建则立即清空缓存并拒绝旧批次写入。"""
+    expected = ctx.batch_uidvalidity.get(folder)
+    if expected is None:
+        return None
+    uidvalidity_map = getattr(ctx.connection, "folder_uidvalidity", None)
+    if not isinstance(uidvalidity_map, Mapping):
+        return None
+    actual = uidvalidity_map.get(folder)
+    if isinstance(actual, int) and actual != expected:
+        ctx.repo.invalidate_cache(folder=folder)
+        return {
+            "status": "error",
+            "code": "uidvalidity_changed",
+            "message": f"目录 {folder} 的 UIDVALIDITY 已变化（{expected} -> {actual}），当前批次 UID 已失效，已拒绝写入。",
+        }
+    return None
 
 
 def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, Any]:
@@ -175,12 +196,19 @@ def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, A
     folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
     ctx.connection.select_folder(folder)
 
+    uidvalidity_error = _check_uidvalidity_unchanged(folder, ctx)
+    if uidvalidity_error:
+        return uidvalidity_error
+
     result: dict[str, Any] = {
         "status": "success",
         "source_code": ctx.current_code,
         "source_folder": folder,
         "destination": destination,
     }
+    target_folder = LABEL_SPECS[destination].folder_name if destination in LABEL_SPECS else destination
+    attempted_ids = [item["message_id"] for item in _batch_email_identities(uids, ctx) if item.get("message_id")]
+
     try:
         ctx.label_service.route_emails(uids=uids, destination=destination)
     except PartialRouteError as exc:
@@ -195,11 +223,10 @@ def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, A
     else:
         verified_uids = list(dict.fromkeys(uids))
         result["message"] = f"成功将 {len(verified_uids)} 封邮件分流至唯一去向 {destination}"
-
-    # 邮件移出原目录后，精准失效原目录中已移出 UID 的报文缓存（同目录未移动的 UID 仍有效）
-    target_folder = LABEL_SPECS[destination].folder_name if destination in LABEL_SPECS else destination
-    if verified_uids and target_folder != folder:
-        ctx.repo.invalidate_cache(folder=folder, uids=verified_uids)
+    finally:
+        # 无论完全成功、部分失败还是异常，只要尝试将邮件移出原目录，均失效全部尝试分流的 UID 及跨目录同 Message-ID 缓存
+        if uids and target_folder != folder:
+            ctx.repo.invalidate_cache(folder=folder, uids=uids, message_ids=attempted_ids)
 
     return {
         **result,
@@ -214,6 +241,12 @@ def _handle_mark_flags(args: MarkFlagsArgs, ctx: ToolContext) -> dict[str, Any]:
         return {"status": "error", "message": "email_uids 不能为空"}
 
     code = args.code or ctx.current_code
+    folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
+    ctx.connection.select_folder(folder)
+    uidvalidity_error = _check_uidvalidity_unchanged(folder, ctx)
+    if uidvalidity_error:
+        return uidvalidity_error
+
     ctx.flag_service.mark_flags(email_uids=uids, is_read=args.is_read, is_starred=args.is_starred, code=code)
     return {
         "status": "success",
@@ -222,7 +255,7 @@ def _handle_mark_flags(args: MarkFlagsArgs, ctx: ToolContext) -> dict[str, Any]:
         "is_starred": args.is_starred,
         "code": code,
         "source_code": ctx.current_code,
-        "source_folder": LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code,
+        "source_folder": folder,
         "affected_emails": _batch_email_identities(uids, ctx),
         "message": f"已成功更新 {len(uids)} 封邮件的标志状态",
     }
