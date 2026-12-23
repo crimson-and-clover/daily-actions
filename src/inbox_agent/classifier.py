@@ -86,7 +86,7 @@ def classify_history_email(email: Email, api_key: str, my_email: str = "") -> di
                     parsed["action_items"] = action_items if isinstance(action_items, list) else []
                     for key in ("start_date", "end_date", "start_time", "end_time"):
                         val = parsed.get(key)
-                        parsed[key] = str(val).strip() if val is not None else ""
+                        parsed[key] = val.strip() if isinstance(val, str) else ""
                     try:
                         parsed["advance_days"] = max(0, min(int(parsed.get("advance_days", 0)), 30))
                     except Exception:

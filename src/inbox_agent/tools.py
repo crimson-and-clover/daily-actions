@@ -87,6 +87,16 @@ class ReadEmailContentArgs(BaseModel):
     max_length: int = Field(default=4000, description="读取最大字符长度，默认 4000")
 
 
+class ReadEmailAttachmentArgs(BaseModel):
+    """按需读取邮件中指定 PDF 或纯文本附件的正文内容（仅当邮件正文提及关键行程/账单/通知在附件中时调用）"""
+
+    email_uid: int = Field(description="邮件 UID (int)")
+    filename: str = Field(min_length=1, description="附件文件名（须与 read_email_content 返回的 attachments 中的 filename 一致）")
+    code: str | None = Field(default=None, description="邮件所在目录对应的标签代码，默认沿用当前运行模式目录")
+    max_length: int = Field(default=4000, gt=0, le=50000, description="读取最大字符长度，默认 4000")
+    attachment_index: int | None = Field(default=None, ge=0, description="同名附件消歧索引（对应 attachments 中的 index，无重名时可省略）")
+
+
 class SearchEmailsArgs(BaseModel):
     """按关键词、发件人或未读状态检索邮件元数据"""
 
@@ -267,6 +277,17 @@ def _handle_read_email_content(args: ReadEmailContentArgs, ctx: ToolContext) -> 
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
         ctx.fully_read_emails[(folder, args.email_uid)] = (result.get("message_id") or "").strip()
     return result
+
+
+def _handle_read_email_attachment(args: ReadEmailAttachmentArgs, ctx: ToolContext) -> dict[str, Any]:
+    code = args.code or ctx.current_code
+    return ctx.repo.read_email_attachment(
+        email_uid=args.email_uid,
+        filename=args.filename,
+        code=code,
+        max_length=args.max_length,
+        attachment_index=args.attachment_index,
+    )
 
 
 def _handle_search_emails(args: SearchEmailsArgs, ctx: ToolContext) -> dict[str, Any]:
@@ -460,6 +481,7 @@ TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Any]] = {
     "route_emails": (RouteEmailsArgs, _handle_route_emails),
     "mark_email_flags": (MarkFlagsArgs, _handle_mark_flags),
     "read_email_content": (ReadEmailContentArgs, _handle_read_email_content),
+    "read_email_attachment": (ReadEmailAttachmentArgs, _handle_read_email_attachment),
     "search_emails": (SearchEmailsArgs, _handle_search_emails),
     "create_calendar_event": (CreateCalendarEventArgs, _handle_create_calendar_event),
     "list_calendar_events": (ListCalendarEventsArgs, _handle_list_calendar_events),
