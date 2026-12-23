@@ -200,14 +200,14 @@ class TestAttachmentExtraction(unittest.TestCase):
         )
         enc_res = extract_attachment_text(enc_raw, "locked.pdf")
         self.assertEqual(enc_res["status"], "error")
-        self.assertEqual(enc_res["code"], "pdf_encrypted")
+        self.assertEqual(enc_res["error_code"], "pdf_encrypted")
 
         bad_raw = _make_email_with_attachments(
             attachments=[("application", "pdf", "broken.pdf", b"%PDF-1.4 corrupted garbage")]
         )
         bad_res = extract_attachment_text(bad_raw, "broken.pdf")
         self.assertEqual(bad_res["status"], "error")
-        self.assertEqual(bad_res["code"], "pdf_parse_error")
+        self.assertEqual(bad_res["error_code"], "pdf_parse_error")
 
     def test_extract_text_ics_unsupported_not_found_and_oversized(self):
         ics_bytes = "BEGIN:VCALENDAR\nSUMMARY:面试复试\nDTSTART:20261226T093000\nEND:VCALENDAR".encode()
@@ -238,7 +238,7 @@ class TestAttachmentExtraction(unittest.TestCase):
 
         oversized_res = extract_attachment_text(raw, "invite.ics", max_bytes=10)
         self.assertEqual(oversized_res["status"], "error")
-        self.assertEqual(oversized_res["code"], "attachment_too_large")
+        self.assertEqual(oversized_res["error_code"], "attachment_too_large")
 
     def test_duplicate_attachment_filenames_require_index_disambiguation(self):
         raw = _make_email_with_attachments(
@@ -304,10 +304,28 @@ class TestRepoAndToolAttachmentReading(unittest.TestCase):
 
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["uid"], 42)
+        self.assertEqual(result["code"], "inbox")
         self.assertEqual(result["folder"], "INBOX")
         self.assertEqual(result["message_id"], "<att-test-1@example.com>")
         self.assertIn("Invoice Total 999 USD", result["content"])
         mock_client.fetch.assert_called_once_with([42], [b"BODY.PEEK[]"])
+
+    def test_repo_read_email_attachment_error_preserves_folder_code(self):
+        raw = _make_email_with_attachments(
+            attachments=[("application", "pdf", "locked.pdf", _make_encrypted_pdf_bytes())]
+        )
+        mock_client = MagicMock()
+        mock_client.fetch.return_value = {77: {b"BODY[]": raw}}
+        mock_conn = MagicMock()
+        mock_conn.client = mock_client
+        mock_conn.is_connected.return_value = True
+        mock_conn.folder_uidvalidity = {"INBOX": 100}
+
+        repo = MessageRepo(mock_conn)
+        result = repo.read_email_attachment(email_uid=77, filename="locked.pdf", code="inbox")
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["code"], "inbox")
+        self.assertEqual(result["error_code"], "pdf_encrypted")
 
     def test_tool_read_email_attachment_registered_and_does_not_unlock_full_read(self):
         tool_names = [t["function"]["name"] for t in AGENT_TOOLS]

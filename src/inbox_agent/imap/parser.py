@@ -29,16 +29,12 @@ def _html_to_markdown(raw_html: str) -> str:
     for tag in soup(["script", "style"]):
         tag.decompose()
     for anchor in soup.find_all("a", href=True):
+        for img in anchor.find_all("img", alt=True):
+            alt_text = " ".join(str(img["alt"]).split())
+            if alt_text:
+                img.replace_with(alt_text)
         if not anchor.get_text(strip=True):
-            replaced = False
-            for img in anchor.find_all("img", alt=True):
-                alt_text = " ".join(str(img["alt"]).split())
-                if alt_text:
-                    img.replace_with(alt_text)
-                    replaced = True
-                    break
-            if not replaced:
-                anchor.decompose()
+            anchor.decompose()
 
     converter = html2text.HTML2Text()
     converter.ignore_images = True
@@ -294,7 +290,7 @@ def extract_attachment_text(
     if attachment_index is not None:
         if 0 <= attachment_index < len(available):
             idx, fname, att = available[attachment_index]
-            if fname.lower() == target.lower():
+            if fname.strip().lower() == target.lower():
                 matched_idx, matched_name, matched_att = idx, fname, att
             else:
                 return {
@@ -355,7 +351,7 @@ def extract_attachment_text(
     if size_bytes > max_bytes:
         return {
             "status": "error",
-            "code": "attachment_too_large",
+            "error_code": "attachment_too_large",
             "filename": matched_name,
             "attachment_index": matched_idx,
             "message_id": message_id,
@@ -382,7 +378,7 @@ def extract_attachment_text(
                 if not decrypt_result:
                     return {
                         "status": "error",
-                        "code": "pdf_encrypted",
+                        "error_code": "pdf_encrypted",
                         "filename": matched_name,
                         "attachment_index": matched_idx,
                         "message_id": message_id,
@@ -410,7 +406,7 @@ def extract_attachment_text(
         except Exception as exc:
             return {
                 "status": "error",
-                "code": "pdf_parse_error",
+                "error_code": "pdf_parse_error",
                 "filename": matched_name,
                 "attachment_index": matched_idx,
                 "message_id": message_id,
