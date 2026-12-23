@@ -19,8 +19,6 @@ def render_email_report(
     marketings_moved_count: int,
     systems_moved_count: int = 0,
     spams_moved_count: int = 0,
-    pruned_count: int = 0,
-    rescued_items: list = None,
 ) -> str:
     """渲染邮件 HTML (仅用于个人通知邮件发送，绝不在任何公开网页归档，开启 autoescape 防止 HTML 注入)"""
     return render_html_template(
@@ -37,8 +35,6 @@ def render_email_report(
         marketings_moved_count=marketings_moved_count,
         systems_moved_count=systems_moved_count,
         spams_moved_count=spams_moved_count,
-        pruned_count=pruned_count,
-        rescued_items=rescued_items or [],
     )
 
 
