@@ -21,14 +21,28 @@ def _dispatch_email_with_retry(
     sender: str,
     receivers: list[str],
     html: str,
+    attachments: dict[str, bytes | str] | None = None,
 ) -> None:
     """内部带指数退避重试的发信核心逻辑"""
-    email.send(
-        subject=subject,
-        sender=sender,
-        receivers=receivers,
-        html=html,
-    )
+    kwargs: dict[str, object] = {
+        "subject": subject,
+        "sender": sender,
+        "receivers": receivers,
+        "html": html,
+    }
+    if attachments:
+        kwargs["attachments"] = attachments
+        # RedMail 内置附件生成器将 .ics 固定为 application/octet-stream，无 MIME 类型配置项；
+        # 当存在 .ics 附件时改为 get_message -> 覆写 text/calendar -> send_message 以提升日历客户端识别率
+        if any(name.lower().endswith(".ics") for name in attachments):
+            msg = email.get_message(**kwargs)
+            for part in msg.walk():
+                fname = part.get_filename() or ""
+                if fname.lower().endswith(".ics"):
+                    part.replace_header("Content-Type", 'text/calendar; charset="utf-8"')
+            email.send_message(msg)
+            return
+    email.send(**kwargs)
 
 
 def send_email_html(
@@ -39,6 +53,7 @@ def send_email_html(
     receivers: list[str],
     is_ci: bool = False,
     preview_path: Path = Path("preview.html"),
+    attachments: dict[str, bytes | str] | None = None,
 ) -> bool:
     """
     基于 redmail 与 tenacity 重试的 Gmail HTML 邮件发送工具。
@@ -74,6 +89,7 @@ def send_email_html(
             sender=f"Daily Actions <{gmail_user}>",
             receivers=receivers,
             html=html_content,
+            attachments=attachments,
         )
         print(f"✅ 邮件发送成功！主题: {subject}", flush=True)
         return True
