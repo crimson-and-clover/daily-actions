@@ -13,7 +13,7 @@ from imapclient.imap_utf7 import decode as utf7_decode
 from inbox_agent.imap.connection import ImapConnection
 from inbox_agent.imap.labels import LABEL_SPECS, labels_to_codes
 from inbox_agent.imap.models import Email, EmailContentResult
-from inbox_agent.imap.parser import parse_email_message
+from inbox_agent.imap.parser import extract_attachment_text, parse_email_message
 
 _HEADER_FETCH_CHUNK_SIZE = 100
 _BODY_FETCH_CHUNK_SIZE = 20
@@ -316,6 +316,45 @@ class MessageRepo:
             unsubscribe_link=parsed["unsubscribe_link"],
             max_length=max_length,
         )
+
+    def read_email_attachment(
+        self,
+        email_uid: int,
+        filename: str,
+        code: str = "inbox",
+        max_length: int = 4000,
+        attachment_index: int | None = None,
+    ) -> dict[str, Any]:
+        """按需通过 BODY.PEEK[] 读取单封邮件指定 PDF 或纯文本附件的正文内容，不修改 \\Seen 标志。
+
+        说明：当前按完整报文拉取后在解析阶段执行大小与长度限制，返回结果包含实际 Message-ID 供调用方核验身份。
+        """
+        folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
+        self.connection.select_folder(folder)
+        self._sync_cache_epoch(folder)
+
+        client = self.connection.client
+        fetch_data = client.fetch([email_uid], [b"BODY.PEEK[]"])
+        if not fetch_data or email_uid not in fetch_data:
+            raise KeyError(f"在目录 {folder} 中未找到 UID 为 {email_uid} 的邮件")
+
+        record = fetch_data.get(email_uid) or {}
+        raw_bytes = _extract_raw_email_bytes(record)
+        if not raw_bytes:
+            raise ValueError(f"UID 为 {email_uid} 的邮件内容为空")
+
+        result = extract_attachment_text(
+            raw_bytes,
+            filename=filename,
+            max_length=max_length,
+            attachment_index=attachment_index,
+        )
+        return {
+            "uid": email_uid,
+            "code": code,
+            "folder": folder,
+            **result,
+        }
 
     def get_email_by_message_id(
         self,
