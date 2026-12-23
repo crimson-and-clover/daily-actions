@@ -8,7 +8,6 @@ IMAP 交互模块封装
 - flags: FlagService 标记管理
 - drafts: DraftService 草稿服务
 - parser: 现代化邮件报文与正文解析器 (基于 email policy.default)
-- mutf7: RFC 3501 Modified UTF-7 编解码器
 """
 
 from inbox_agent.imap.connection import ImapConnection
@@ -16,7 +15,6 @@ from inbox_agent.imap.drafts import DraftService
 from inbox_agent.imap.flags import FlagService
 from inbox_agent.imap.labels import LABEL_SPECS, LabelService
 from inbox_agent.imap.models import Email, LabelSpec
-from inbox_agent.imap.mutf7 import mutf7_decode, mutf7_encode
 from inbox_agent.imap.parser import extract_unsubscribe_link, parse_email_message
 from inbox_agent.imap.repo import MessageRepo
 
@@ -30,7 +28,5 @@ __all__ = [
     "LabelSpec",
     "MessageRepo",
     "extract_unsubscribe_link",
-    "mutf7_decode",
-    "mutf7_encode",
     "parse_email_message",
 ]

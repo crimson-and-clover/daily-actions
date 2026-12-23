@@ -277,7 +277,6 @@ def main():
         marketings_moved_count=inbox_tracker.marketings_moved_count,
         systems_moved_count=inbox_tracker.systems_moved_count,
         spams_moved_count=inbox_tracker.spams_moved_count,
-        rescued_items=spam_tracker.rescued_items,
     )
 
     # 邮件标题：遵循无 Emoji、高信息密度与关键统计显式呈现规范

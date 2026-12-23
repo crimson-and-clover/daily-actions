@@ -23,7 +23,6 @@ __all__ = [
     "IS_CI",
     "MAX_AGENT_TURNS",
     "MAX_EMAILS_PER_RUN",
-    "MEMORY_FILE",
     "PRUNE_DAYS",
     "TEMPLATES_HTML_DIR",
     "get_now_bjt",
@@ -66,7 +65,6 @@ REPO_ROOT = CURRENT_DIR.parent.parent
 # 状态与持久化路径 (统一存储于 state/inbox-agent，使用 Fernet 加密存储以保护公开仓库隐私)
 INBOX_MEMORY_FILE = REPO_ROOT / "state" / "inbox-agent" / "inbox_state.enc"
 HISTORY_MEMORY_FILE = REPO_ROOT / "state" / "inbox-agent" / "history_state.enc"
-MEMORY_FILE = INBOX_MEMORY_FILE  # 兼容旧代码引用
 
 # 模板路径
 TEMPLATES_HTML_DIR = CURRENT_DIR / "templates" / "html"
