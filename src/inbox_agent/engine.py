@@ -4,7 +4,7 @@ Inbox Agent 智能决策与 ReAct 多轮工具调用引擎 (Engine)
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from inbox_agent.config import (
     DEEPSEEK_TIMEOUT,
     MAX_AGENT_TURNS,
 )
+from inbox_agent.imap.labels import LABEL_SPECS
 from inbox_agent.imap.models import Email
 from inbox_agent.profile import load_user_profile
 from inbox_agent.tools import AGENT_TOOLS, ToolContext, execute_tool
@@ -123,6 +124,16 @@ class AgentEngine:
         # 每批上下文独立，上一批的日程查询不能作为本批操作的依据。
         context.calendar_checked = False
         context.fully_read_emails.clear()
+        context.batch_uidvalidity.clear()
+        current_folder = LABEL_SPECS[context.current_code].folder_name if context.current_code in LABEL_SPECS else context.current_code
+        # 优先使用 fetch_emails 抓取时刻锁定的 UIDVALIDITY，防止多批次中途目录重建导致后续批次基准漂移
+        fetched_uv_map = getattr(context.repo, "fetched_uidvalidity", None)
+        uv = fetched_uv_map.get(current_folder) if isinstance(fetched_uv_map, Mapping) else None
+        if not isinstance(uv, int):
+            uidvalidity_map = getattr(context.connection, "folder_uidvalidity", None)
+            uv = uidvalidity_map.get(current_folder) if isinstance(uidvalidity_map, Mapping) else None
+        if isinstance(uv, int):
+            context.batch_uidvalidity[current_folder] = uv
         memory = context.memory
 
         # 建立当前批次按 Message-ID 索引的垃圾状态映射

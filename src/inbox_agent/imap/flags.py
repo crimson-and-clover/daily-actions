@@ -29,7 +29,8 @@ class FlagService:
             return
 
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
-        self.connection.select_folder(folder)
+        if self.connection.current_folder != folder:
+            self.connection.select_folder(folder)
         client = self.connection.client
 
         if is_read is True:
