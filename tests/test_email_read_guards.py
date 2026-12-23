@@ -89,8 +89,11 @@ class TestEmailReadGuards(unittest.TestCase):
         for result in ({"status": "success", "truncated": True}, RuntimeError("读取失败")):
             with self.subTest(result=type(result).__name__):
                 self.context.fully_read_emails.clear()
-                self.context.repo.read_email_content.side_effect = result if isinstance(result, Exception) else None
-                self.context.repo.read_email_content.return_value = result
+                if isinstance(result, Exception):
+                    self.context.repo.read_email_content.side_effect = result
+                else:
+                    self.context.repo.read_email_content.side_effect = None
+                    self.context.repo.read_email_content.return_value = result
                 self.read()
                 blocked = execute_tool("route_emails", _route_args([1], "spam"), self.context)
                 self.assertEqual(blocked["code"], "email_read_required")

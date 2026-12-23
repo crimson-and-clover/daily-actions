@@ -286,11 +286,12 @@ class TestTimezoneAwareSuite(unittest.TestCase):
     def test_create_calendar_event_tool_start_end_time_and_json_safety(self):
         """验证 create_calendar_event 工具对 start_time/end_time 的解析、防日期漂移以及 json.dumps 安全性"""
         import json
-        from unittest.mock import MagicMock
+        from unittest.mock import MagicMock, patch
 
         from inbox_agent.tools import CreateCalendarEventArgs, ToolContext, _handle_create_calendar_event
 
-        with tempfile.TemporaryDirectory() as tmpdir:
+        fixed_now = parse_bjt_datetime("2027-10-20 10:00:00")
+        with tempfile.TemporaryDirectory() as tmpdir, patch("inbox_agent.tools.get_now_bjt", return_value=fixed_now):
             key = Fernet.generate_key().decode()
             state_file = Path(tmpdir) / "test_state.enc"
             mem = InboxMemory(filepath=state_file, key=key)

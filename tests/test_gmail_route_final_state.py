@@ -1,4 +1,4 @@
-"""本地路由回归验证，不提交。"""
+"""Gmail 路由最终状态核验回归测试。"""
 import unittest
 from unittest.mock import MagicMock
 

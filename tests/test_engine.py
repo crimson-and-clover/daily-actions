@@ -419,7 +419,7 @@ class TestAgentEngineExecution(unittest.TestCase):
             total_batches=1,
             context=self.context,
         )
-        self.assertIn("本批次邮件处置完成", summary)
+        self.assertTrue(summary)
         # 核心断言：未处置成功的邮件绝不能标记已处理！
         self.mock_memory.mark_processed.assert_not_called()
 

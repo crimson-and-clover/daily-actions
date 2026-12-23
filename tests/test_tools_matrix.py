@@ -200,16 +200,17 @@ class TestToolHandlersAndDispatcher(unittest.TestCase):
         }
         self.mock_memory.add_schedule.return_value = mock_schedule_item
 
-        result = execute_tool(
-            "create_calendar_event",
-            {
-                "title": "项目周会",
-                "start_date": "2027-11-25",
-                "message_id": msg_id,
-                "advance_days": 2,
-            },
-            self.context,
-        )
+        with patch("inbox_agent.tools.get_now_bjt", return_value=parse_bjt_datetime("2027-11-20 10:00:00")):
+            result = execute_tool(
+                "create_calendar_event",
+                {
+                    "title": "项目周会",
+                    "start_date": "2027-11-25",
+                    "message_id": msg_id,
+                    "advance_days": 2,
+                },
+                self.context,
+            )
 
         self.assertEqual(result["status"], "success")
         self.mock_memory.add_schedule.assert_called_once()
@@ -247,15 +248,16 @@ class TestToolHandlersAndDispatcher(unittest.TestCase):
             )
         ]
         self.context.fully_read_emails[("INBOX", 13)] = msg_id
-        result = execute_tool(
-            "create_calendar_event",
-            {
-                "title": "已结束的讲座",
-                "start_date": "2026-10-01",
-                "message_id": msg_id,
-            },
-            self.context,
-        )
+        with patch("inbox_agent.tools.get_now_bjt", return_value=parse_bjt_datetime("2027-11-20 10:00:00")):
+            result = execute_tool(
+                "create_calendar_event",
+                {
+                    "title": "已结束的讲座",
+                    "start_date": "2026-10-01",
+                    "message_id": msg_id,
+                },
+                self.context,
+            )
         self.assertEqual(result["status"], "ignored")
         self.assertIn("已过期失效", result["message"])
         self.mock_memory.add_schedule.assert_not_called()
@@ -284,15 +286,16 @@ class TestToolHandlersAndDispatcher(unittest.TestCase):
         }
         self.mock_memory.add_schedule.return_value = mock_schedule_item
 
-        result = execute_tool(
-            "create_calendar_event",
-            {
-                "title": "远端同步会",
-                "start_date": "2027-11-26",
-                "message_id": msg_id,
-            },
-            self.context,
-        )
+        with patch("inbox_agent.tools.get_now_bjt", return_value=parse_bjt_datetime("2027-11-20 10:00:00")):
+            result = execute_tool(
+                "create_calendar_event",
+                {
+                    "title": "远端同步会",
+                    "start_date": "2027-11-26",
+                    "message_id": msg_id,
+                },
+                self.context,
+            )
 
         self.assertEqual(result["status"], "success")
         self.mock_repo.get_email_by_message_id.assert_called_with(msg_id, code="inbox")
@@ -307,15 +310,16 @@ class TestToolHandlersAndDispatcher(unittest.TestCase):
         self.mock_memory.is_processed.return_value = False
         self.mock_repo.get_email_by_message_id.return_value = None
 
-        result = execute_tool(
-            "create_calendar_event",
-            {
-                "title": "虚构会议",
-                "start_date": "2027-11-27",
-                "message_id": msg_id,
-            },
-            self.context,
-        )
+        with patch("inbox_agent.tools.get_now_bjt", return_value=parse_bjt_datetime("2027-11-20 10:00:00")):
+            result = execute_tool(
+                "create_calendar_event",
+                {
+                    "title": "虚构会议",
+                    "start_date": "2027-11-27",
+                    "message_id": msg_id,
+                },
+                self.context,
+            )
 
         self.assertEqual(result["status"], "error")
         self.assertIn("未检索到真实邮件", result["message"])
