@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球宏观、市场与计算开源内参</title>
+    <style>
+        /* 移动端与桌面端自适应、彻底告别挤压折叠 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f1f3f5;
+            margin: 0;
+            padding: 12px 6px;
+            color: #1a202c;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d2d6dc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        /* 刊头：流式上下堆叠，绝不左右横向硬挤 */
+        .masthead {
+            padding: 20px 18px 14px 18px;
+            border-bottom: 2px solid #0f172a;
+            background: #ffffff;
+        }
+        .masthead-meta-top {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .masthead h1 {
+            margin: 4px 0 6px 0;
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .masthead-date {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .masthead-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* 态势关键信号横条：采用竖向流式清单，杜绝横向窄列挤压 */
+        .signals-box {
+            padding: 12px 18px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .signals-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .signals-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .signals-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .signals-list li:last-child {
+            margin-bottom: 0;
+        }
+        .signals-list li::before {
+            content: "▪";
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-size: 13px;
+        }
+
+        .content {
+            padding: 18px 16px;
+        }
+
+        /* 宏观态势综述 */
+        .summary-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+        }
+        .summary-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .summary-body {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.65;
+            text-align: justify;
+        }
+
+        /* 板块分割栏 */
+        .section {
+            margin-bottom: 26px;
+        }
+        .section-header {
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            display: inline-block;
+        }
+        .section-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        /* 条目卡片 */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+
+        /* 卡片头部：分层解耦，不再横向打架 */
+        .item-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .item-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .source-tag {
+            font-size: 10.5px;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .score-pill-overall {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 2px;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 细分多维指标条：单起一行，清晰明了 */
+        .sub-metrics-row {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .sub-metrics-row span {
+            color: #1e293b;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.45;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+        }
+        .item-title a {
+            color: #0f172a;
+            text-decoration: none;
+        }
+        .item-title a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* 段落式正文：流式撑满全宽，彻底消除 86px 逼仄分栏 */
+        .data-content {
+            font-size: 13px;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .data-para {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        .data-para:last-child {
+            margin-bottom: 0;
+        }
+        .para-label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 12px;
+            display: inline;
+            margin-right: 4px;
+        }
+        .para-rationale {
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 市场资产传导专属研判框：自适应流式排版 */
+        .market-box {
+            margin-top: 10px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            border-radius: 0 3px 3px 0;
+        }
+        .market-header {
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11px;
+            margin-bottom: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .assets-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 11px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+        .market-logic {
+            color: #0f172a;
+            line-height: 1.55;
+            text-align: justify;
+            margin-top: 4px;
+        }
+
+        /* 元信息脚标栏 */
+        .item-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .item-footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .item-footer a:hover {
+            text-decoration: underline;
+        }
+        .stat-badge {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* 脚注 */
+        .footer {
+            padding: 16px 18px;
+            font-size: 11px;
+            color: #64748b;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 12px 18px 0 18px; font-size: 12px; color: #64748b; background: #ffffff;">
+            <a href="../index.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">&larr; 返回资讯专区目录</a>
+            <span style="margin: 0 8px; color: #cbd5e1;">|</span>
+            <a href="../../index.html" style="color: #64748b; text-decoration: none;">知识门户总览</a>
+        </div>
+        <!-- 刊头 -->
+        <div class="masthead">
+            <div class="masthead-meta-top">GLOBAL INTELLIGENCE & TECHNOLOGY BRIEFING</div>
+            <h1>全球宏观、市场与计算开源内参</h1>
+            <div class="masthead-date">2026年12月24日 (北京时间)</div>
+            <p class="masthead-sub">
+                多源聚合 • 多维度量化评级 (Overall &ge; 7.0) • 资本市场与产业传导研判
+            </p>
+        </div>
+
+        <!-- 态势关键信号栏：纵向流式清单，彻底解决横向挤压 -->
+        <div class="signals-box">
+            <div class="signals-title">KEY SIGNALS / 核心态势信号</div>
+            <ul class="signals-list">
+                <li>美债十年期收益率触及5.032%，实际利率上行压制成长股久期估值，降息预期被重新削减。</li>
+                <li>对华关税休战延长至七月，但芯片出口限制法签署悬念令半导体板块盈利预期波动率上升。</li>
+                <li>中国出口高企与地产投资收缩背离，工业金属需求预期承压而政策宽松博弈升温。</li>
+                <li>Rust+Metal单机推理与跨厂商算子栈突破，从软件护城河侧削弱GPU锁定议价权。</li>
+            </ul>
+        </div>
+
+        <div class="content">
+
+            <!-- 宏观态势综述 -->
+            <div class="summary-block">
+                <div class="summary-label">EXECUTIVE SUMMARY / 宏观态势与市场综述</div>
+                <div class="summary-body">今日全球风险偏好由关税休战延长与AI乐观情绪主导，但PCE略超预期将美债十年期收益率推至5.032%关口，构成对高久期估值的直接约束。特朗普对芯片出口限制法的摇摆态度将政策不确定性固化为半导体板块核心波动源。欧洲防务股随俄威胁升级重获动能，中国则呈现出口创纪录与内需地产失速的背离。底层技术上，Rust单机运行95B MoE与逼近CUDA的算子突破，正从推理成本端侵蚀GPU生态护城河，构成与宏观风险溢价并行的产业定价权重构力量。</div>
+            </div>
+
+            <!-- 第一板块：宏观地缘与金融资本市场 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">宏观地缘与全球金融市场</span>
+                    <span class="section-code">[SEC-01 / MACRO & FINANCIAL]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘贸易</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 9.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>9.5</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.5</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/china/u-s-extends-trade-truce-with-china-to-july-5db80309?mod=rss_worldnews" target="_blank">美国将对华关税休战期延长至七月，芯片出口限制法签署存变数 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：关税休战延长与芯片法案悬念，牵动全球贸易与半导体链</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美国政府将对华关税休战期再延长六个月至次年七月，维持现有关税税率与豁免清单不变。同日，总统特朗普正在权衡是否签署或否决一项旨在限制向中国出口先进芯片及半导体制造设备的立法，尚未给出明确时点。此前公布的PCE通胀读数略高于市场预期，构成政策窗口的背景噪音。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>白宫与贸易代表办公室倾向保留关税筹码并避免通胀反复，同时担忧科技管制伤及本土芯片企业营收；国会两党鹰派要求以行政与立法双轨收紧对华设备与制程出口；美国半导体产业界与设备商反对广泛管制，主张以许可清单精细化替代全面禁令；中方要求取消加征关税，反对将科技管制扩大至民用领域。分歧焦点在于管制范围是锁定极先进制程还是延伸至成熟制程。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>关税休战延长降低了全球贸易政策尾部风险，但不改变中美在先进制程上的结构性脱钩轨迹。若法案签署，设备与高阶芯片出口需许可证，将迫使供应链在合规成本与市场准入之间重选，加速东南亚、墨西哥与本土产能再配置；若否决，管制则回归行政许可路径，企业不确定性下降但政策可逆性上升。总体上博弈焦点从关税价格转向技术门槛与许可制度。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">费城半导体指数与半导体ETF、中国出口链相关权益与中概股ETF、离岸人民币、10年期美债收益率、铜等工业金属</span>
+                            </div>
+                            <div class="market-logic">关税休战延长压缩全球贸易风险溢价，对出口导向型权益与工业金属需求预期构成利好，资金从现金与避险资产回流顺周期头寸，美元因避险买盘削弱而承压。芯片法案的签署与否构成独立定价变量：法案获批将使对华高敞口设备与材料标的盈利预期下修、板块内部资金转向AI算力龙头，板块波动率抬升并加剧估值分化；法案被否决则管制放松预期推动半导体板块整体风险偏好上行。中概股与出口链对关税延期的定价偏正面，但科技管制预期将限制其估值修复空间。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: U.S. Extends Trade Truce With China to July...</span>
+                            <span>Wed, 23 Dec 2026 23:23:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">货币政策</span>
+                                <span class="source-tag">WSJ Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.0</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>9.2</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/economy/trade/treasurys-steady-european-bond-yields-mostly-higher-ahead-of-u-s-data-367be91a?mod=rss_markets_main" target="_blank">美国PCE通胀高于预期，十年期美债收益率触及5.032%后回落 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：PCE超预期推升美债收益率破5%，重定价全球利率与汇率</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美国核心PCE通胀读数略高于经济学家预期。数据公布后，十年期美国国债收益率一度升至5.032%后回落，十年期德国国债收益率自3.252%上行至3.260%。市场对联邦基金利率路径的降息定价被削减，短端与长端收益率同步上移，避险资产呈现窄幅震荡。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>美联储需要维持通胀回落可信度，不愿过早确认宽松周期；债券市场交易员围绕利率路径进行重新定价；美国财政部面临更高的到期再融资与付息成本；欧洲央行与英国央行通过利差间接承接海外利率外溢；权益投资者关注贴现率对成长股估值的挤压。分歧在于通胀粘性是来自服务价格结构性因素还是短期扰动。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>全球无风险利率联动上行，意味着以美元计价的高久期资产面临再定价压力，新兴市场主权与公司债融资成本上升、资本流动波动加大。美债收益率碰触5%这一心理关口会放大跨资产去杠杆，同时提高欧元区财政扩张的成本约束，使军备与绿色投资类支出的融资价格上升。若通胀迟迟不回目标区间，政策利率将维持higher-for-longer形态，全球期限溢价中枢上移。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">10年期美债收益率、2年期美债收益率、德国国债收益率、美元指数、纳斯达克成长股与科技板块、黄金、REITs与高收益信用利差</span>
+                            </div>
+                            <div class="market-logic">PCE偏热直接削减降息次数定价，实际利率上行通过贴现率渠道压制高久期成长股估值，纳斯达克与高倍数科技股首当其冲，板块波动率放大。收益率关口被测试本身加剧利率波动率与债市流动性折价，推动资金从长久期转向短久期与现金类工具。美元获得利差改善支撑，对非美货币形成压制。黄金同时承受实际利率上行压制与通胀避险需求支撑，表现为区间波动而非趋势性走弱。信用市场方面，无风险利率上行推升再融资成本，利差对低评级发行人趋于走阔。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Treasury, European Bond Yields Climb After U.S. PC...</span>
+                            <span>Wed, 23 Dec 2026 15:03:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">半导体管制</span>
+                                <span class="source-tag">WSJ Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.5 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.5</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.4</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/finance/stocks/stock-futures-largely-steady-ahead-of-u-s-inflation-data-4beba572?mod=rss_markets_main" target="_blank">特朗普质疑先进芯片出口限制法案，美股指数小幅收高 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：特朗普对芯片出口限制立法态度摇摆，半导体估值受扰动</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美国主要股指小幅收高，市场在假日缩短的交易周内延续AI主线乐观情绪，英伟达等算力龙头反弹。特朗普公开表示，将对华先进芯片出口限制法案若成为法律可能会损害美国芯片产业，其是否签署取态未定，令该立法的最终状态处于未决。此前相关的许可证与设备清单条款仍待行政层面落地。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>半导体产业界希望限制范围收窄并保持许可证可预期性，以避免丧失中国区营收；国会鹰派主张以立法固化管制、防止行政裁量放松；白宫在产业竞争力与国家安全之间权衡，保留谈判筹码；中方将可能的立法视为科技封锁并可能在关键材料与设备领域对称回应；投资者则对政策不可预测性要求估值折价。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>芯片管制已从边缘政策工具转为左右半导体产业资本开支与全球产能布局的首要变量。法案若落地，将抬高合规与许可成本，推动制造设备与产线向第三地转移，并倒逼国产替代投入持续加码；若被否决，管制回归行政裁量，短期缓解压力但政策可逆性高。无论结果如何，产业将在客户结构上更倾向于分散高敞口市场，成熟制程与先进制程的定价分层都会更加明显。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">费城半导体指数、英伟达与AI算力龙头、设备与材料标的、中概与国产替代产业链、10年期美债与美元</span>
+                            </div>
+                            <div class="market-logic">立法状态的不可预测性无法被计入盈利模型，导致半导体板块波动率上行、内部资金显著分化：对华收入敞口高的设备与材料标承受估值压缩，而政策风险较低的AI算力龙头因资金追逐确定性相对受益，形成龙头溢价。若法案获批，成熟制程供给受限预期与设备管控共同推升国产替代链的政策溢价，同时压制海外设备商盈利预期；若被否决，出口限制放松预期将推动板块整体风险偏好回升、资金回流高敞口标的。整体上该变量对指数方向贡献有限，但显著提高板块内部分化度与对冲需求。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Major U.S. Stock Indexes Gain; Trump Puts Fate of ...</span>
+                            <span>Wed, 23 Dec 2026 19:40:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">宏观经济</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.2</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.0</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/china/the-year-record-exports-couldnt-fix-chinas-broader-economic-troubles-39c0b860?mod=rss_worldnews" target="_blank">创纪录出口未能化解中国地产拖累与投资收缩的结构性困局 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：出口高增难掩地产与投资失速，中国再通胀路径受制</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>即便出口在报告年度创下纪录并成为增长主引擎，房地产市场的持续调整与投资端收缩仍对整体经济构成拖累。外需景气度与内需价格信号形成明显背离，制造业与出口链条相对活跃，而地产开发投资、地方财政相关支出与私人资本开支意愿仍偏弱，通胀读数维持低位徘徊。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>政策层需要在稳增长与防风险之间平衡，倾向以出口稳定性换取内需调整时间；出口制造企业对海外需求与关税窗口高度敏感；地产开发商与地方财政面临现金流收缩压力，寄望进一步宽松；外资关注再通胀路径与政策可信度；主要贸易伙伴则对出口份额上升保持警惕。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>增长对双循环中的外需依赖度上升，使关税与管制成为影响增长预期的关键外生变量，若外部需求或贸易条件恶化，内需难以在短期内承接。地产与投资收缩通过土地收入、居民资产负债表与信用需求三条渠道抑制内需，强化通缩倾向，并使大宗商品的工业需求弹性下降。持续顺差则推动产能向海外布局，同时令贸易摩擦风险抬头。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">离岸人民币、铜与铁矿石等工业金属、澳元与巴西雷亚尔等商品货币、中国国债收益率、恒生中国企业指数、欧洲高端制造与奢侈品股</span>
+                            </div>
+                            <div class="market-logic">出口景气对经常账户与汇率构成支撑，使离岸人民币在中枢附近维持韧性；但地产投资与内需疲弱压缩工业金属的需求预期，压制铜价与矿石价格弹性，同时拖累商品货币表现。政策宽松预期推动中国国债收益率下行，权益端表现为政策博弈型交易，题材在刺激预期与基本面验证之间反复波动。外溢层面，依赖中国需求与出口链的欧洲高端制造与奢侈品公司营收承压，其估值中中国溢价被系统性下修。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: The Year Record Exports Couldn’t Fix China’s Broad...</span>
+                            <span>Wed, 23 Dec 2026 04:00:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全</span>
+                                <span class="source-tag">WSJ Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.9 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.3</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.8</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/finance/european-defense-stocks-regain-momentum-as-russia-threats-escalate-38b76019?mod=rss_markets_main" target="_blank">俄罗斯威胁升级，欧洲国防军工股重获上涨动能 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：俄威胁升级推动欧洲防空与军工订单，国防股重获动能</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>在前期大幅上涨后的回调基础上，欧洲国防股重新获得资金关注。驱动因素包括俄罗斯对乌克兰持续空袭造成的伤亡与电力中断、芬兰击落一枚自东部边境进入的unmanned飞行物，以及北约东翼防空与反无人机能力缺口。市场预期防空系统、弹药与军事技术需求将持续扩张。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>北约成员国国防部门要求快速补库与增强防空网，增加反无人机与传感器投资；欧洲防务厂商以扩充产能为条件争取长期订单与预付款；欧盟在财政规则与共同防务融资上存在分歧，北部与南部国家的扩军意愿不一致；美国军工与欧洲本地厂商在订单份额上形成竞争；投资者在订单能见度与估值透支之间权衡。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>安全威胁的常态化正在把军备支出转为持续多年的预算刚需，欧洲防务自主化推进意味着本土厂商在防空、弹药与电子战领域获得长周期订单能见度。北约东翼部署与边境空域事件增加了误判风险，推动军费在各国财政中占比系统性抬升，同时以挤压其他财政支出和抬升私人部门融资成本为代价。防空与反无人机能力成为联盟体系的核心短板，补短板过程将重构欧洲军工产能布局。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">欧洲军工股与STOXX欧洲航空航天与国防指数、美国国防ETF、十年期德国国债收益率、欧元、欧洲天然气与能源风险溢价</span>
+                            </div>
+                            <div class="market-logic">威胁升级直接上修防务预算与订单预期，军工板块盈利预测与目标估值同步上移，资金从受利率压制的成长板块轮动至现金流可预期、订单可见度高的国防标的，板块表现相对大盘占优。值得注意的是，该板块此前已录得大幅涨幅，交易拥挤度偏高使财报或订单节奏不足以支撑时波动显著加大。财政扩张预期推升德国国债久期溢价与收益率中枢，并对欧元区偏弱成员国的主权利差构成压力。避险与能源供给风险因素同时抬升欧洲天然气风险溢价，对防空与能源安全类资产形成双重支撑。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: European Defense Stocks Regain Momentum as Russia ...</span>
+                            <span>Wed, 23 Dec 2026 10:30:00 GMT</span>
+                        </div>
+                    </div>
+            </div>
+
+            <!-- 第二板块：计算技术与开源前沿观察 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">计算技术与开源工程前沿</span>
+                    <span class="section-code">[SEC-02 / COMPUTING & OPEN SOURCE]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI推理系统</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.5 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.8</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://github.com/erfanzar/inferrex" target="_blank">Inferrax：基于Rust与Metal 4.1的LLM引擎在23GiB内存运行95B MoE ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：Rust与Metal单机跑95B MoE，端侧推理门槛骤降</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>项目以Rust作为系统层实现语言，直接对接Apple Metal 4.1底层图形与计算API，构建面向混合专家（MoE）架构的推理引擎，通过稀疏激活与受限内存预算管理，使95B参数规模的MoE模型可在23GiB统一内存中完成推理。核心范式是绕开数据中心级GPU与CUDA栈，以低层硬件接口配合内存驻留与调度优化，将大模型推理压缩至单机端侧可行区间。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>传统上部署95B级别MoE需要多卡数据中心GPU与高带宽显存，伴随显著的显存墙、集群通信开销与云租赁成本。该项目攻克的瓶颈是内存容量受限条件下的权重驻留、专家路由调度与带宽效率，使端侧单机推理在可接受延迟内成立，同时避免了CUDA生态锁定与专用驱动依赖，显著降低了单位推理成本与部署复杂度。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注焦点集中在本地与端侧推理的经济性，原有以llama.cpp与MLX为代表的Apple Silicon推理生态得到延伸。该突破将竞争壁垒从模型权重与云端算力，向推理系统工程、内存调度与硬件贴近优化转移，使统一内存架构设备的可用参数规模提升，并催生隐私敏感与离线场景的部署方案。其技术天花板在于单机吞吐难以匹配高并发服务，短期仍难以替代数据中心训练与大规模在线推理。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">Apple（统一内存Mac Studio与Mac Pro）、Nvidia GPU租赁与推理算力定价、公有云推理服务（AWS Bedrock、Azure AI）、HBM与GDDR厂商、Rust与llama.cpp开源生态</span>
+                            </div>
+                            <div class="market-logic">若单机推理方案成熟并标准化，部分中低并发、隐私敏感的企业推理负载将从云端GPU回迁至端侧硬件，直接压缩云端推理单价与GPU按时租赁的定价溢价，对算力租赁与推理API的毛利率预期构成下行压力。Apple则获得AI工作负载承载能力的产品叙事，统一内存规格可被重新定价，利好其高端工作站销量与竞争力。对Nvidia而言影响集中在推理侧而非训练侧，短期有限但边际上削弱以算力稀缺为核心的定价权；推理芯片与端侧加速初创公司获得融资与估值支撑。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51022963" target="_blank">项目原帖: Show HN: Inferrax – Rust and Metal 4.1 LLM en...</a>
+                            <span class="stat-badge">292 ★/pts &nbsp;|&nbsp; 84 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">异构计算</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.1 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.6</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.6</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.vectorware.com/blog/beating-cuda-with-ordinary-rust/" target="_blank">以常规Rust实现逼近手工优化CUDA的算力性能 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：普通Rust逼近优化CUDA，削弱GPU厂商软件护城河</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该工作以Rust语言编写核函数并通过编译器与运行时优化路径，在不使用手写PTX内联汇编与极致CUDA intrinsic调优的前提下，达到并部分超越经过手工调优的CUDA内核性能。其核心机理在于将并行安全抽象、内存访问模式表达与编译期优化结合，构建跨硬件的可移植算子实现范式。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>长期存在的瓶颈是高级语言表达力与底层硬件峰值性能之间的鸿沟，以及高性能算子对单一厂商工具链与专有语法的强绑定，导致向其他加速器移植需重写代码并承担性能损失。该方案证明编译优化能够部分替代手工调优，从而降低高性能算子的开发门槛与移植成本，弱化了性能必须依赖厂商专有SDK的假设。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区讨论集中于软件可移植性与厂商软件护城河的可持续性。若可移植Rust算子栈在更多内核类型上复现该结果，将形成跨加速器的中立抽象层，使算子在GPU、加速器与自研芯片之间迁移成为工程常态。技术壁垒将从单一厂商的库与工具链，转向编译器优化能力与内存模型设计，开源社区的复用效率将显著提升。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">Nvidia（CUDA软件生态与议价权）、 AMD与ROCm、Intel oneAPI、开源算子与编译栈（Triton、CubeCL类项目）、AI芯片初创公司</span>
+                            </div>
+                            <div class="market-logic">CUDA的软件锁定是Nvidia维持高毛利率与客户黏性的关键壁垒，也是其区别于挑战者的核心资产。若可移植层在不牺牲性能的前提下成熟，下游客户切换与多源采购的成本下降，Nvidia在推理与定制算子场景的议价权将被边际削弱，市场对其毛利率可持续性的预期可能承压。反过来，AMD、Intel与自研加速器初创公司长期缺失的软件生态短板被部分补齐，其硬件性能叙事转化为客户可用性的确定性上升，具备估值修复动力。短期实际影响受限于生态成熟度，训练侧仍由规模与互联主导。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51025260" target="_blank">项目原帖: Beating optimized CUDA with ordinary Rust...</a>
+                            <span class="stat-badge">270 ★/pts &nbsp;|&nbsp; 110 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">云原生运行时</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.0 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>7.6</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.4</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes" target="_blank">Firecracker与GVisor在AI智能体沙箱场景的隔离与开销对比 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：智能体沙箱选型权衡，决定AI执行隔离安全与成本</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>对比分析围绕AI智能体执行任意代码时的隔离基元展开：Firecracker以轻量级microVM提供硬件虚拟化边界，强调启动延迟与整机隔离；GVisor以用户态内核拦截系统调用，提供进程级沙箱并降低虚拟化开销。讨论聚焦在启动时延、内存占用、系统调用兼容性与安全边界的权衡。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>智能体运行时会生成并执行不可信代码与工具调用，传统容器的共享内核模型暴露攻击面，而独立虚拟机在启动与资源开销上代价高。该对比解决的核心工程问题是，在多租户高频短生命周期任务的约束下，如何在可接受开销内建立可验证的隔离边界，并明确系统调用兼容性与性能损失的可容忍区间。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>随着智能体从演示走向规模化生产部署，沙箱已成为不可回避的基础设施安全层，运行时的选择将直接影响部署成本与合规可行性。社区关注点从单纯性能对比转向默认安全边界、审计能力与系统调用兼容性，类似早期容器编排选型形成的行业范式。该讨论推动把智能体执行环境作为独立产品形态，并把隔离能力从成本项升级为核心竞争力指标。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">AWS（Firecracker与Lambda）、Google Cloud（GVisor）、E2B与Modal等沙箱与执行环境初创公司、Cloudflare与Vercel等边缘计算平台</span>
+                            </div>
+                            <div class="market-logic">沙箱基准由谁主导，决定了智能体运行时这一新增负载的云支出归属。若Firecracker因成熟度与性能成为默认选择，相关负载天然沉淀在AWS生态内，强化其serverless粘性与计费入口；若GVisor因更细粒度安全与兼容性被监管与合规场景采纳，Google Cloud可在安全敏感的企业智能体市场获得差异化切入。第三方托管沙箱若在开发者体验与计费灵活性上占优，将承接部分边缘负载，侵蚀公有云在该环节的附加值。总体而言，安全支出与执行环境计费权正在成为云厂商新一轮护城河竞争的焦点。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51028083" target="_blank">项目原帖: Firecracker vs. GVisor for AI Agent Sandboxes...</a>
+                            <span class="stat-badge">94 ★/pts &nbsp;|&nbsp; 51 评论/分支</span>
+                        </div>
+                    </div>
+            </div>
+
+        </div>
+
+        <!-- 脚注 -->
+        <div class="footer">
+            多源聚合：CNBC Markets、Wall Street Journal、BBC World News、Hacker News、GitHub Trending。<br>
+            多维评级：宏观（地缘战略 / 市场敏感 / 结构外溢），技术（架构突破 / 商业重塑 / 工程落地）。仅供专业研判参考。
+        </div>
+    </div>
+</body>
+</html>
