@@ -383,6 +383,66 @@ class TestMessageRepoImapCorrectnessAndBatching(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.repo.read_email_content(404, code="inbox")
 
+    def test_multibatch_keeps_fetched_uidvalidity_after_midrun_rebuild(self):
+        """验证多批次中途目录重建后，后续批次仍以抓取时刻 UIDVALIDITY 为基准拒绝旧 UID 写入，且缓存读实时感知变化"""
+        from inbox_agent.engine import AgentEngine
+        from inbox_agent.tools import ToolContext, execute_tool
+
+        dt = parse_bjt_datetime("2026-12-23 12:00:00")
+        conn = ImapConnection(username="u@example.com", password="pwd")
+        fake_client = MagicMock()
+        fake_client.select_folder.return_value = {b"UIDVALIDITY": 1001}
+        fake_client.search.return_value = [10, 11]
+        fake_client.fetch.return_value = {
+            10: {b"BODY[]": _raw_email("邮件10", "<m-10>", body="正文10"), b"INTERNALDATE": dt, b"X-GM-LABELS": (b"\\Inbox",)},
+            11: {b"BODY[]": _raw_email("邮件11", "<m-11>", body="正文11"), b"INTERNALDATE": dt, b"X-GM-LABELS": (b"\\Inbox",)},
+        }
+        conn._client = fake_client
+
+        repo = MessageRepo(conn)
+        all_emails = repo.fetch_emails(code="inbox", criteria=["ALL"], limit=10)
+        self.assertEqual(repo.fetched_uidvalidity["INBOX"], 1001)
+
+        ctx = ToolContext(
+            connection=conn,
+            repo=repo,
+            label_service=MagicMock(),
+            flag_service=MagicMock(),
+            draft_service=MagicMock(),
+            memory=MagicMock(),
+            current_code="inbox",
+        )
+
+        # 模拟批次 1 期间目录重建为 2002，导致 connection.folder_uidvalidity 被更新为 2002
+        fake_client.select_folder.return_value = {b"UIDVALIDITY": 2002}
+        conn.select_folder("INBOX")
+        self.assertEqual(conn.folder_uidvalidity["INBOX"], 2002)
+        self.assertEqual(repo.fetched_uidvalidity["INBOX"], 1001)
+
+        # 批次 2 启动：offline engine 仅验证 batch_uidvalidity 快照仍锁死在抓取时刻的 1001
+        batch2 = [e for e in all_emails if e.uid == 10]
+        AgentEngine(api_key="").run_batch_triage(batch2, batch_num=2, total_batches=2, context=ctx)
+        self.assertEqual(ctx.batch_uidvalidity["INBOX"], 1001)
+
+        # 批次 2 的写操作仍应因 1001 != 2002 被拦截拒绝
+        ctx.fully_read_emails[("INBOX", 10)] = "<m-10>"
+        res = execute_tool(
+            "route_emails",
+            {"emails": [{"email_uid": 10, "tldr": "归档"}], "destination": "archive"},
+            ctx,
+        )
+        self.assertEqual(res["code"], "uidvalidity_changed")
+        ctx.label_service.route_emails.assert_not_called()
+
+        # read_email_content 先 SELECT 刷新 UIDVALIDITY，实时清掉旧缓存并重新走 IMAP
+        fake_client.fetch.reset_mock()
+        fake_client.fetch.return_value = {
+            10: {b"BODY[]": _raw_email("重建后新邮件10", "<new-10>", body="新正文"), b"INTERNALDATE": dt}
+        }
+        read_res = repo.read_email_content(10, code="inbox")
+        fake_client.fetch.assert_called_once_with([10], [b"BODY.PEEK[]", b"INTERNALDATE"])
+        self.assertEqual(read_res["message_id"], "<new-10>")
+
 
 if __name__ == "__main__":
     unittest.main()

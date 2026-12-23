@@ -88,6 +88,8 @@ class MessageRepo:
         self._email_cache: dict[tuple[str, int], Email] = {}
         self._cache_client_id: int | None = None
         self._cache_uidvalidity: dict[str, int] = {}
+        # 记录每次 fetch_emails 抓取时刻的目录 UIDVALIDITY，供多批次写前校验固定基准（不被中途 SELECT 覆盖）
+        self.fetched_uidvalidity: dict[str, int] = {}
 
     def _current_uidvalidity(self, folder: str) -> int | None:
         mapping = getattr(self.connection, "folder_uidvalidity", None)
@@ -200,6 +202,11 @@ class MessageRepo:
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
         self.connection.select_folder(folder)
         self._sync_cache_epoch(folder)
+        fetched_uv = self._current_uidvalidity(folder)
+        if fetched_uv is not None:
+            self.fetched_uidvalidity[folder] = fetched_uv
+        else:
+            self.fetched_uidvalidity.pop(folder, None)
 
         client = self.connection.client
         uids: list[int] = client.search(criteria)
@@ -261,6 +268,8 @@ class MessageRepo:
     ) -> dict[str, Any]:
         """按 UID 读取单封邮件的完整正文及附件信息；优先命中同目录会话缓存，否则通过 BODY.PEEK[] 拉取"""
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
+        # 先 SELECT 刷新目录最新 UIDVALIDITY 再同步缓存纪元，命中缓存时仍免去正文下载与重复解析
+        self.connection.select_folder(folder)
         self._sync_cache_epoch(folder)
 
         cached = self._email_cache.get((folder, email_uid))
@@ -279,8 +288,6 @@ class MessageRepo:
                 unsubscribe_link=cached.unsubscribe_link,
                 max_length=max_length,
             )
-
-        self.connection.select_folder(folder)
 
         client = self.connection.client
         fetch_data = client.fetch([email_uid], [b"BODY.PEEK[]", b"INTERNALDATE"])

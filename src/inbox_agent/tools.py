@@ -206,7 +206,6 @@ def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, A
         "source_folder": folder,
         "destination": destination,
     }
-    target_folder = LABEL_SPECS[destination].folder_name if destination in LABEL_SPECS else destination
     attempted_ids = [item["message_id"] for item in _batch_email_identities(uids, ctx) if item.get("message_id")]
 
     try:
@@ -224,8 +223,8 @@ def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, A
         verified_uids = list(dict.fromkeys(uids))
         result["message"] = f"成功将 {len(verified_uids)} 封邮件分流至唯一去向 {destination}"
     finally:
-        # 无论完全成功、部分失败还是异常，只要尝试将邮件移出原目录，均失效全部尝试分流的 UID 及跨目录同 Message-ID 缓存
-        if uids and target_folder != folder:
+        # 无论完全成功、部分失败还是异常，均失效全部尝试分流的 UID 及跨目录同 Message-ID 缓存（同目录留存也可能移除其他业务标签）
+        if uids:
             ctx.repo.invalidate_cache(folder=folder, uids=uids, message_ids=attempted_ids)
 
     return {
