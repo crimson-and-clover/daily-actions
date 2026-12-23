@@ -35,6 +35,7 @@ class ScheduleItem(BaseModel):
     timezone: str = "Asia/Shanghai"  # 酒店、航班等跨时区行程明确时区（如 Asia/Tokyo, America/New_York）
     advance_days: int = 3
     priority: str = "P1"
+    revision: int = 0
     added_at: datetime = Field(default_factory=get_now_bjt)
     updated_at: datetime | None = None
 
@@ -374,6 +375,20 @@ class InboxMemory:
                 match = True
 
             if match:
+                before = (
+                    existing.title,
+                    existing.subject,
+                    existing.from_addr,
+                    existing.tldr,
+                    tuple(existing.action_items),
+                    existing.start_date_str,
+                    existing.end_date_str,
+                    existing.start_time,
+                    existing.end_time,
+                    existing.timezone,
+                    existing.advance_days,
+                    existing.priority,
+                )
                 existing.title = item.title
                 existing.subject = item.subject or existing.subject or item.title
                 existing.from_addr = item.from_addr or existing.from_addr
@@ -386,9 +401,27 @@ class InboxMemory:
                 existing.timezone = item.timezone or existing.timezone
                 existing.advance_days = item.advance_days
                 existing.priority = item.priority
-                existing.updated_at = get_now_bjt()
+                after = (
+                    existing.title,
+                    existing.subject,
+                    existing.from_addr,
+                    existing.tldr,
+                    tuple(existing.action_items),
+                    existing.start_date_str,
+                    existing.end_date_str,
+                    existing.start_time,
+                    existing.end_time,
+                    existing.timezone,
+                    existing.advance_days,
+                    existing.priority,
+                )
+                if after != before:
+                    existing.revision += 1
+                    existing.updated_at = get_now_bjt()
                 return existing
 
+        if not item.subject:
+            item.subject = item.title
         self.data.active_schedules.append(item)
         return item
 

@@ -27,6 +27,7 @@ from inbox_agent.config import (
     validate_config,
 )
 from inbox_agent.engine import AgentEngine
+from inbox_agent.ics_builder import build_schedules_ics
 from inbox_agent.imap import (
     DraftService,
     FlagService,
@@ -252,7 +253,23 @@ def main():
     # -------------------------------------------------------------------------
     # 阶段 6: 邮件简报渲染与通知分发
     # -------------------------------------------------------------------------
-    all_schedules = inbox_tracker.schedules + spam_tracker.schedules
+    # 按 schedule_id 从最终活跃日程池取最新权威对象并去重，确保 HTML 简报、标题计数与 .ics 附件三者完全一致
+    active_by_id = {
+        s["schedule_id"]: s
+        for s in memory.get_active_schedules()
+        if s.get("schedule_id")
+    }
+    all_schedules = []
+    seen_schedule_ids: set[str] = set()
+    for s in inbox_tracker.schedules + spam_tracker.schedules:
+        sid = s.get("schedule_id")
+        if sid:
+            if sid in seen_schedule_ids or sid not in active_by_id:
+                continue
+            seen_schedule_ids.add(sid)
+            all_schedules.append(active_by_id[sid])
+        else:
+            all_schedules.append(s)
 
     # 汇总重要来信视图：将收件箱保留的重要邮件与从垃圾箱误判解救的邮件统一呈现
     rescued_importants = []
@@ -291,6 +308,9 @@ def main():
     )
     preview_email_path = Path(__file__).resolve().parent / "preview_email.html"
 
+    ics_bytes = build_schedules_ics(all_schedules)
+    mail_attachments = {f"inbox_schedules_{date_str}.ics": ics_bytes} if ics_bytes else None
+
     # 执行邮件发送并确保最终状态落盘
     try:
         send_email_html(
@@ -301,6 +321,7 @@ def main():
             receivers=[GMAIL_USER],
             is_ci=IS_CI,
             preview_path=preview_email_path,
+            attachments=mail_attachments,
         )
     finally:
         memory.save()

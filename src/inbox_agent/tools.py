@@ -132,10 +132,11 @@ class ListCalendarEventsArgs(BaseModel):
 
 
 class RemoveCalendarEventArgs(BaseModel):
-    """完整阅读取消/改期通知并查询已有日程后，移除对应事项；须传入该通知的 message_id"""
+    """完整阅读取消、改期或完成回执通知并查询已有日程后，移除对应事项；须传入该通知的 message_id"""
 
-    schedule_id: str = Field(description="要删除的日程唯一 ID (schedule_id)")
-    message_id: str = Field(description="本次取消或改期通知邮件的 Message-ID，须先完整读取该通知，不是原日程的关联邮件 ID")
+    schedule_id: str = Field(description="要删除或核销的日程唯一 ID (schedule_id)")
+    message_id: str = Field(description="本次取消、改期或完成回执邮件的 Message-ID，须先完整读取该通知，不是原日程的关联邮件 ID")
+    reason: str = Field(default="", description="移除原因（如：已取消、改期替换、已还款/已提交/已办结核销）")
 
 
 class CreateDraftArgs(BaseModel):
@@ -447,13 +448,17 @@ def _handle_remove_calendar_event(args: RemoveCalendarEventArgs, ctx: ToolContex
             "message": "本批次尚未成功查询日程，请先调用 list_calendar_events，读取并核对已有日程后再删除日程。",
         }
 
+    reason = args.reason.strip()
     success = ctx.memory.remove_schedule(args.schedule_id)
     if success:
         ctx.memory.save()
     return {
         "status": "success" if success else "not_found",
         "schedule_id": args.schedule_id,
-        "message": "日程已成功移除" if success else f"未找到 schedule_id 为 '{args.schedule_id}' 的日程",
+        "reason": reason,
+        "message": (
+            f"日程已成功移除（原因：{reason}）" if reason else "日程已成功移除"
+        ) if success else f"未找到 schedule_id 为 '{args.schedule_id}' 的日程",
     }
 
 
