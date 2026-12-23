@@ -25,6 +25,7 @@ class ImapConnection:
         self.port = port
         self._client: IMAPClient | None = None
         self.current_folder: str | None = None
+        self.folder_uidvalidity: dict[str, int] = {}
 
     @property
     def client(self) -> IMAPClient:
@@ -44,11 +45,19 @@ class ImapConnection:
 
         self._client = IMAPClient(self.host, port=self.port, ssl=True, use_uid=True)
         self._client.login(self.username, self.password)
+        self.current_folder = None
+        self.folder_uidvalidity.clear()
 
     def select_folder(self, folder: str, readonly: bool = False) -> None:
-        """选择并进入目标目录上下文，失败直接抛出异常 (Fail-Fast)"""
-        self.client.select_folder(folder, readonly=readonly)
+        """选择并进入目标目录上下文，并记录目录 UIDVALIDITY，失败直接抛出异常 (Fail-Fast)"""
+        info = self.client.select_folder(folder, readonly=readonly)
         self.current_folder = folder
+        if isinstance(info, dict):
+            uidvalidity = info.get(b"UIDVALIDITY")
+            if uidvalidity is None:
+                uidvalidity = info.get("UIDVALIDITY")
+            if isinstance(uidvalidity, int):
+                self.folder_uidvalidity[folder] = uidvalidity
 
     def noop(self) -> None:
         """发送 NOOP 心跳保活，失败直接抛出异常 (Fail-Fast)"""
@@ -60,6 +69,7 @@ class ImapConnection:
             client = self._client
             self._client = None
             self.current_folder = None
+            self.folder_uidvalidity.clear()
             try:
                 client.logout()
             except Exception:

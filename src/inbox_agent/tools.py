@@ -196,6 +196,11 @@ def _handle_route_emails(args: RouteEmailsArgs, ctx: ToolContext) -> dict[str, A
         verified_uids = list(dict.fromkeys(uids))
         result["message"] = f"成功将 {len(verified_uids)} 封邮件分流至唯一去向 {destination}"
 
+    # 邮件移出原目录后，精准失效原目录中已移出 UID 的报文缓存（同目录未移动的 UID 仍有效）
+    target_folder = LABEL_SPECS[destination].folder_name if destination in LABEL_SPECS else destination
+    if verified_uids and target_folder != folder:
+        ctx.repo.invalidate_cache(folder=folder, uids=verified_uids)
+
     return {
         **result,
         "affected_uids": verified_uids,

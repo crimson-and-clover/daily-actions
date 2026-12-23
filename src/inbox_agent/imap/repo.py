@@ -4,7 +4,7 @@
 """
 
 import email
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from email import policy
 from typing import Any
 
@@ -15,12 +15,165 @@ from inbox_agent.imap.labels import LABEL_SPECS, labels_to_codes
 from inbox_agent.imap.models import Email, EmailContentResult
 from inbox_agent.imap.parser import parse_email_message
 
+_HEADER_FETCH_CHUNK_SIZE = 100
+_BODY_FETCH_CHUNK_SIZE = 20
+
+
+def _extract_raw_email_bytes(record: Mapping[bytes, Any]) -> bytes:
+    """从 IMAP fetch 记录中提取原始邮件字节，优先读取 BODY.PEEK[] 对应的 BODY[] 键。"""
+    raw = record.get(b"BODY[]")
+    if raw is None:
+        raw = record.get(b"RFC822", b"")
+    return raw or b""
+
+
+def _extract_header_message_id(record: Mapping[bytes, Any]) -> str:
+    """从轻量 Header PEEK 响应中提取 Message-ID。"""
+    raw_hdr = record.get(b"BODY[HEADER.FIELDS (MESSAGE-ID)]", b"")
+    if not raw_hdr:
+        return ""
+    parsed_hdr = email.message_from_bytes(raw_hdr, policy=policy.default)
+    return str(parsed_hdr.get("Message-ID") or "").strip()
+
+
+def _format_content_result(
+    *,
+    email_uid: int,
+    code: str,
+    folder: str,
+    subject: str,
+    from_addr: str,
+    to_addr: str,
+    date: Any,
+    message_id: str,
+    body: str,
+    attachments: list[dict[str, Any]],
+    unsubscribe_link: str,
+    max_length: int,
+) -> dict[str, Any]:
+    """按 max_length 截断正文并构造标准 EmailContentResult 字典。"""
+    body_text = body
+    truncated = False
+    if len(body_text) > max_length:
+        body_text = (
+            body_text[:max_length]
+            + f"\n\n[正文已截断，总长度 {len(body_text)} 字符]"
+        )
+        truncated = True
+
+    content_model = EmailContentResult(
+        status="success",
+        uid=email_uid,
+        code=code,
+        folder=folder,
+        subject=subject,
+        from_addr=from_addr,
+        to_addr=to_addr,
+        date=date,
+        message_id=message_id,
+        body=body_text,
+        attachments=attachments,
+        unsubscribe_link=unsubscribe_link,
+        truncated=truncated,
+    )
+    return content_model.model_dump(mode="json")
+
 
 class MessageRepo:
     """邮件检索与读取仓储实现"""
 
     def __init__(self, connection: ImapConnection):
         self.connection = connection
+        # 会话级只读报文缓存：(folder_name, uid) -> Email，绑定当前连接与目录 UIDVALIDITY
+        self._email_cache: dict[tuple[str, int], Email] = {}
+        self._cache_client_id: int | None = None
+        self._cache_uidvalidity: dict[str, int] = {}
+
+    def _current_uidvalidity(self, folder: str) -> int | None:
+        mapping = getattr(self.connection, "folder_uidvalidity", None)
+        if isinstance(mapping, Mapping):
+            val = mapping.get(folder)
+            if isinstance(val, int):
+                return val
+        return None
+
+    def _sync_cache_epoch(self, folder: str) -> None:
+        """在连接重建或目录 UIDVALIDITY 变化时自动清理过期缓存。"""
+        client_id = id(self.connection.client) if self.connection.is_connected() else None
+        if self._cache_client_id is not None and client_id != self._cache_client_id:
+            self._email_cache.clear()
+            self._cache_uidvalidity.clear()
+        self._cache_client_id = client_id
+
+        uidvalidity = self._current_uidvalidity(folder)
+        if uidvalidity is not None:
+            prev = self._cache_uidvalidity.get(folder)
+            if prev is not None and prev != uidvalidity:
+                self.invalidate_cache(folder=folder)
+            self._cache_uidvalidity[folder] = uidvalidity
+
+    def invalidate_cache(
+        self,
+        folder: str | None = None,
+        uids: Sequence[int] | None = None,
+    ) -> None:
+        """精准失效指定目录与 UID 的缓存；省略参数时清理对应目录或全部缓存。"""
+        if folder is None:
+            self._email_cache.clear()
+            self._cache_uidvalidity.clear()
+            return
+        if uids is None:
+            self._email_cache = {k: v for k, v in self._email_cache.items() if k[0] != folder}
+            self._cache_uidvalidity.pop(folder, None)
+            return
+        for uid in uids:
+            self._email_cache.pop((folder, uid), None)
+
+    def _build_email_from_fetch(
+        self,
+        uid: int,
+        record: Mapping[bytes, Any],
+        code: str,
+        fallback_message_id: str = "",
+    ) -> Email:
+        """从单条 IMAP fetch 响应构建强类型 Email 实体。"""
+        raw_email_bytes = _extract_raw_email_bytes(record)
+        if not raw_email_bytes:
+            raise RuntimeError(f"UID {uid} 的邮件报文内容为空")
+
+        internal_dt = record.get(b"INTERNALDATE")
+        parsed = parse_email_message(raw_email_bytes, internal_date=internal_dt)
+
+        raw_labels = record.get(b"X-GM-LABELS", ())
+        labels: list[str] = [
+            utf7_decode(lbl) if isinstance(lbl, bytes) else str(lbl)
+            for lbl in raw_labels
+        ]
+        current_spec = LABEL_SPECS.get(code)
+        if current_spec and current_spec.label_name not in labels:
+            labels.insert(0, current_spec.label_name)
+
+        codes = labels_to_codes(labels)
+        if current_spec and current_spec.code not in codes:
+            codes.insert(0, current_spec.code)
+
+        return Email(
+            uid=uid,
+            message_id=fallback_message_id or parsed["message_id"],
+            subject=parsed["subject"],
+            from_addr=parsed["from_addr"],
+            to_addr=parsed["to_addr"],
+            date=parsed["date"],
+            raw_date=parsed.get("raw_date", ""),
+            date_parsed=parsed.get("date_parsed", True),
+            snippet=parsed["body"][:1000],
+            body=parsed["body"],
+            raw_html=parsed["raw_html"],
+            attachments=parsed["attachments"],
+            unsubscribe_link=parsed["unsubscribe_link"],
+            labels=labels,
+            codes=codes,
+        )
 
     def fetch_emails(
         self,
@@ -30,9 +183,13 @@ class MessageRepo:
         reverse: bool = True,
         is_processed_func: Callable[[str], bool] | None = None,
     ) -> list[Email]:
-        """统一拉取邮件并封装为 Email 实体列表，任何阶段故障均 Fail-Fast 抛出异常"""
+        """统一分块批量拉取邮件并封装为 Email 实体列表，使用 BODY.PEEK[] 避免自动标已读 (Fail-Fast)"""
+        if limit <= 0:
+            return []
+
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
         self.connection.select_folder(folder)
+        self._sync_cache_epoch(folder)
 
         client = self.connection.client
         uids: list[int] = client.search(criteria)
@@ -40,67 +197,49 @@ class MessageRepo:
             return []
 
         selected_uids = list(reversed(uids)) if reverse else list(uids)
+
+        # 1. 批量预检 Header Message-ID，跳过已处理邮件，消除 N+1 网络往返
+        pending_targets: list[tuple[int, str]] = []
+        if is_processed_func is None:
+            pending_targets = [(uid, "") for uid in selected_uids[:limit]]
+        else:
+            for idx in range(0, len(selected_uids), _HEADER_FETCH_CHUNK_SIZE):
+                chunk = selected_uids[idx : idx + _HEADER_FETCH_CHUNK_SIZE]
+                header_batch = client.fetch(chunk, [b"BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]"]) or {}
+                for uid in chunk:
+                    record = header_batch.get(uid) or {}
+                    message_id = _extract_header_message_id(record)
+                    if message_id and is_processed_func(message_id):
+                        continue
+                    pending_targets.append((uid, message_id))
+                    if len(pending_targets) >= limit:
+                        break
+                if len(pending_targets) >= limit:
+                    break
+
+        if not pending_targets:
+            return []
+
+        # 2. 分块批量拉取完整报文 (BODY.PEEK[] 不修改 \Seen)、INTERNALDATE 与 Gmail 原生标签
         emails: list[Email] = []
+        for idx in range(0, len(pending_targets), _BODY_FETCH_CHUNK_SIZE):
+            chunk_targets = pending_targets[idx : idx + _BODY_FETCH_CHUNK_SIZE]
+            chunk_uids = [uid for uid, _ in chunk_targets]
+            full_batch = client.fetch(chunk_uids, [b"BODY.PEEK[]", b"INTERNALDATE", b"X-GM-LABELS"])
+            if not full_batch:
+                raise RuntimeError(f"未能批量抓取 UID {chunk_uids} 的完整报文")
 
-        for uid in selected_uids:
-            if len(emails) >= limit:
-                break
-
-            # 1. 优先仅抓取 Header 中的 Message-ID，用于跳过已处理邮件，避免全量下载
-            header_data = client.fetch([uid], [b"BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]"])
-            message_id = ""
-            if header_data and uid in header_data:
-                raw_hdr = header_data[uid].get(b"BODY[HEADER.FIELDS (MESSAGE-ID)]", b"")
-                parsed_hdr = email.message_from_bytes(raw_hdr, policy=policy.default)
-                message_id = str(parsed_hdr.get("Message-ID") or "").strip()
-
-            if message_id and is_processed_func and is_processed_func(message_id):
-                continue
-
-            # 2. 抓取完整邮件报文、原生 INTERNALDATE 与 Gmail 原生标签，失败直接 Fail-Fast
-            full_fetch = client.fetch([uid], [b"RFC822", b"INTERNALDATE", b"X-GM-LABELS"])
-            if not full_fetch or uid not in full_fetch:
-                raise RuntimeError(f"未能抓取 UID {uid} 的 RFC822 完整报文")
-
-            raw_email_bytes = full_fetch[uid].get(b"RFC822", b"")
-            if not raw_email_bytes:
-                raise RuntimeError(f"UID {uid} 的 RFC822 报文内容为空")
-
-            internal_dt = full_fetch[uid].get(b"INTERNALDATE")
-            parsed = parse_email_message(raw_email_bytes, internal_date=internal_dt)
-
-            raw_labels = full_fetch[uid].get(b"X-GM-LABELS", ())
-            labels: list[str] = [
-                utf7_decode(lbl) if isinstance(lbl, bytes) else str(lbl)
-                for lbl in raw_labels
-            ]
-            current_spec = LABEL_SPECS.get(code)
-            if current_spec and current_spec.label_name not in labels:
-                labels.insert(0, current_spec.label_name)
-
-            codes = labels_to_codes(labels)
-            if current_spec and current_spec.code not in codes:
-                codes.insert(0, current_spec.code)
-
-            emails.append(
-                Email(
+            for uid, header_msg_id in chunk_targets:
+                if uid not in full_batch:
+                    raise RuntimeError(f"未能抓取 UID {uid} 的完整报文")
+                email_obj = self._build_email_from_fetch(
                     uid=uid,
-                    message_id=message_id or parsed["message_id"],
-                    subject=parsed["subject"],
-                    from_addr=parsed["from_addr"],
-                    to_addr=parsed["to_addr"],
-                    date=parsed["date"],
-                    raw_date=parsed.get("raw_date", ""),
-                    date_parsed=parsed.get("date_parsed", True),
-                    snippet=parsed["body"][:1000],
-                    body=parsed["body"],
-                    raw_html=parsed["raw_html"],
-                    attachments=parsed["attachments"],
-                    unsubscribe_link=parsed["unsubscribe_link"],
-                    labels=labels,
-                    codes=codes,
+                    record=full_batch[uid],
+                    code=code,
+                    fallback_message_id=header_msg_id,
                 )
-            )
+                self._email_cache[(folder, uid)] = email_obj
+                emails.append(email_obj)
 
         return emails
 
@@ -110,34 +249,43 @@ class MessageRepo:
         code: str = "inbox",
         max_length: int = 4000,
     ) -> dict[str, Any]:
-        """按 UID 读取单封邮件的完整正文及附件信息 (Fail-Fast)"""
+        """按 UID 读取单封邮件的完整正文及附件信息；优先命中同目录会话缓存，否则通过 BODY.PEEK[] 拉取"""
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
+        self._sync_cache_epoch(folder)
+
+        cached = self._email_cache.get((folder, email_uid))
+        if cached is not None:
+            return _format_content_result(
+                email_uid=email_uid,
+                code=code,
+                folder=folder,
+                subject=cached.subject,
+                from_addr=cached.from_addr,
+                to_addr=cached.to_addr,
+                date=cached.date,
+                message_id=cached.message_id,
+                body=cached.body,
+                attachments=cached.attachments,
+                unsubscribe_link=cached.unsubscribe_link,
+                max_length=max_length,
+            )
+
         self.connection.select_folder(folder)
 
         client = self.connection.client
-        fetch_data = client.fetch([email_uid], [b"RFC822", b"INTERNALDATE"])
+        fetch_data = client.fetch([email_uid], [b"BODY.PEEK[]", b"INTERNALDATE"])
         if not fetch_data or email_uid not in fetch_data:
             raise KeyError(f"在目录 {folder} 中未找到 UID 为 {email_uid} 的邮件")
 
-        raw_bytes = fetch_data[email_uid].get(b"RFC822", b"")
+        raw_bytes = _extract_raw_email_bytes(fetch_data[email_uid])
         if not raw_bytes:
             raise ValueError(f"UID 为 {email_uid} 的邮件内容为空")
 
         internal_dt = fetch_data[email_uid].get(b"INTERNALDATE")
         parsed = parse_email_message(raw_bytes, internal_date=internal_dt)
 
-        body_text = parsed["body"]
-        truncated = False
-        if len(body_text) > max_length:
-            body_text = (
-                body_text[:max_length]
-                + f"\n\n[正文已截断，总长度 {len(body_text)} 字符]"
-            )
-            truncated = True
-
-        content_model = EmailContentResult(
-            status="success",
-            uid=email_uid,
+        return _format_content_result(
+            email_uid=email_uid,
             code=code,
             folder=folder,
             subject=parsed["subject"],
@@ -145,12 +293,11 @@ class MessageRepo:
             to_addr=parsed["to_addr"],
             date=parsed["date"],
             message_id=parsed["message_id"],
-            body=body_text,
+            body=parsed["body"],
             attachments=parsed["attachments"],
             unsubscribe_link=parsed["unsubscribe_link"],
-            truncated=truncated,
+            max_length=max_length,
         )
-        return content_model.model_dump(mode="json")
 
     def get_email_by_message_id(
         self,
@@ -165,6 +312,7 @@ class MessageRepo:
 
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
         self.connection.select_folder(folder)
+        self._sync_cache_epoch(folder)
         client = self.connection.client
 
         # 1. 优先尝试 Gmail X-GM-EXT-1 专属扩展语法 (毫秒级全邮箱检索)
@@ -197,26 +345,43 @@ class MessageRepo:
         sender: str = "",
         limit: int = 10,
     ) -> list[Email]:
-        """按关键词、发件人、未读状态检索邮件，返回完整的 Email 领域实体列表 (Fail-Fast)"""
+        """按关键词、发件人、未读状态检索邮件，使用 BODY.PEEK[] 批量拉取且所有筛选条件均生效"""
+        if limit <= 0:
+            return []
+
         folder = LABEL_SPECS[code].folder_name if code in LABEL_SPECS else code
         self.connection.select_folder(folder)
+        self._sync_cache_epoch(folder)
         client = self.connection.client
 
+        clean_query = (query or "").strip()
+        clean_sender = (sender or "").strip()
+
         uids: list[int] = []
-        if query:
+        gmail_search_succeeded = False
+        if clean_query:
+            gmail_terms: list[str] = []
+            if unread_only:
+                gmail_terms.append("is:unread")
+            if clean_sender:
+                safe_sender = clean_sender.replace('"', "")
+                gmail_terms.append(f'from:"{safe_sender}"' if " " in safe_sender else f"from:{safe_sender}")
+            # 当存在额外筛选条件时，对原始 query 加括号分组，避免 OR 等表达式改变作用范围
+            gmail_terms.append(f"({clean_query})" if gmail_terms else clean_query)
             try:
-                uids = client.gmail_search(query)
+                uids = client.gmail_search(" ".join(gmail_terms))
+                gmail_search_succeeded = True
             except Exception:
                 pass
 
-        if not uids:
-            criteria = []
+        if not gmail_search_succeeded:
+            criteria: list[bytes] = []
             if unread_only:
                 criteria.append(b"UNSEEN")
-            if sender:
-                criteria.extend([b"FROM", sender.encode()])
-            if query:
-                criteria.extend([b"TEXT", query.encode()])
+            if clean_sender:
+                criteria.extend([b"FROM", clean_sender.encode("utf-8")])
+            if clean_query:
+                criteria.extend([b"TEXT", clean_query.encode("utf-8")])
             uids = client.search(criteria if criteria else [b"ALL"])
 
         if not uids:
@@ -224,47 +389,15 @@ class MessageRepo:
 
         selected_uids = list(reversed(uids))[:limit]
         emails: list[Email] = []
-        for uid in selected_uids:
-            fetch_data = client.fetch([uid], [b"RFC822", b"INTERNALDATE", b"X-GM-LABELS"])
-            if not fetch_data or uid not in fetch_data:
-                continue
-            raw_email_bytes = fetch_data[uid].get(b"RFC822", b"")
-            if not raw_email_bytes:
-                continue
-            internal_dt = fetch_data[uid].get(b"INTERNALDATE")
-            parsed = parse_email_message(raw_email_bytes, internal_date=internal_dt)
-
-            raw_labels = fetch_data[uid].get(b"X-GM-LABELS", ())
-            labels: list[str] = [
-                utf7_decode(lbl) if isinstance(lbl, bytes) else str(lbl)
-                for lbl in raw_labels
-            ]
-            current_spec = LABEL_SPECS.get(code)
-            if current_spec and current_spec.label_name not in labels:
-                labels.insert(0, current_spec.label_name)
-
-            codes = labels_to_codes(labels)
-            if current_spec and current_spec.code not in codes:
-                codes.insert(0, current_spec.code)
-
-            emails.append(
-                Email(
-                    uid=uid,
-                    message_id=parsed["message_id"],
-                    subject=parsed["subject"],
-                    from_addr=parsed["from_addr"],
-                    to_addr=parsed["to_addr"],
-                    date=parsed["date"],
-                    raw_date=parsed.get("raw_date", ""),
-                    date_parsed=parsed.get("date_parsed", True),
-                    snippet=parsed["body"][:1000],
-                    body=parsed["body"],
-                    raw_html=parsed["raw_html"],
-                    attachments=parsed["attachments"],
-                    unsubscribe_link=parsed["unsubscribe_link"],
-                    labels=labels,
-                    codes=codes,
-                )
-            )
+        for idx in range(0, len(selected_uids), _BODY_FETCH_CHUNK_SIZE):
+            chunk = selected_uids[idx : idx + _BODY_FETCH_CHUNK_SIZE]
+            fetch_batch = client.fetch(chunk, [b"BODY.PEEK[]", b"INTERNALDATE", b"X-GM-LABELS"]) or {}
+            for uid in chunk:
+                record = fetch_batch.get(uid)
+                if not record or not _extract_raw_email_bytes(record):
+                    continue
+                email_obj = self._build_email_from_fetch(uid=uid, record=record, code=code)
+                self._email_cache[(folder, uid)] = email_obj
+                emails.append(email_obj)
 
         return emails

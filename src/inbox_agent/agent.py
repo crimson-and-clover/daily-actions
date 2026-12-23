@@ -150,6 +150,9 @@ def main():
             except Exception as e:
                 print(f"[规则预过滤 Warning] 归档内部 CI 邮件失败: {e}，跳过标记已处理以便下次重试", file=sys.stderr)
 
+        if verified_uids:
+            repo.invalidate_cache(folder="INBOX", uids=list(verified_uids))
+
         verified_ids = [e.message_id for e in rule_filtered_emails if e.uid in verified_uids and e.message_id]
         if verified_ids:
             inbox_tracker.record_route(
