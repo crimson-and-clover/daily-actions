@@ -11,6 +11,7 @@ from openai import OpenAI
 from inbox_agent.config import DEEPSEEK_MODEL, DEEPSEEK_TIMEOUT
 from inbox_agent.imap.models import Email
 from utils.json_parser import parse_json_safely
+from utils.llm import DEEPSEEK_BASE_URL, LLMConfig, build_chat_completion_kwargs
 from utils.prompt_loader import render_prompt_template
 from utils.timezone import get_bjt_date_str, get_bjt_weekday_str
 
@@ -27,7 +28,13 @@ def build_historical_system_prompt(current_date: str, current_weekday: str) -> s
     )
 
 
-def classify_history_email(email: Email, api_key: str, my_email: str = "") -> dict:
+def classify_history_email(
+    email: Email,
+    api_key: str = "",
+    my_email: str = "",
+    *,
+    llm_config: LLMConfig | None = None,
+) -> dict:
     """
     针对 90 天以上历史邮件的大模型决策：
     判断是否删除、是否归档至指定目录，或者因依然具备信息量/日程有效而保留在收件箱。
@@ -37,10 +44,18 @@ def classify_history_email(email: Email, api_key: str, my_email: str = "") -> di
     date_str = email.date or ""
     snippet = email.snippet or ""
 
-    client = OpenAI(
+    cfg = llm_config or LLMConfig(
+        provider="deepseek",
         api_key=api_key,
-        base_url="https://api.deepseek.com",
+        base_url=DEEPSEEK_BASE_URL,
+        model=DEEPSEEK_MODEL,
         timeout=DEEPSEEK_TIMEOUT,
+    )
+
+    client = OpenAI(
+        api_key=cfg.api_key,
+        base_url=cfg.base_url,
+        timeout=cfg.timeout,
         max_retries=2,
     )
 
@@ -62,8 +77,8 @@ def classify_history_email(email: Email, api_key: str, my_email: str = "") -> di
     last_content = ""
     for attempt in range(1, MAX_CLASSIFY_RETRIES + 1):
         try:
-            resp = client.chat.completions.create(
-                model=DEEPSEEK_MODEL,
+            req_kwargs = build_chat_completion_kwargs(
+                cfg,
                 messages=[
                     {"role": "system", "content": sys_prompt},
                     {"role": "user", "content": user_prompt},
@@ -72,6 +87,7 @@ def classify_history_email(email: Email, api_key: str, my_email: str = "") -> di
                 temperature=0.1,
                 max_tokens=20000,
             )
+            resp = client.chat.completions.create(**req_kwargs)
             content = resp.choices[0].message.content or ""
             last_content = content
             parsed = parse_json_safely(content)

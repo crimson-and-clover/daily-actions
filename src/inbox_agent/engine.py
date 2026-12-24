@@ -8,7 +8,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from openai import OpenAI
 from pydantic import BaseModel, TypeAdapter
 
 from inbox_agent.config import (
@@ -23,6 +22,13 @@ from inbox_agent.profile import load_user_profile
 from inbox_agent.tools import AGENT_TOOLS, ToolContext, execute_tool
 from inbox_agent.tracker import BatchTracker
 from utils.json_parser import parse_json_safely
+from utils.llm import (
+    DEEPSEEK_BASE_URL,
+    LLMConfig,
+    build_assistant_message,
+    build_chat_completion_kwargs,
+    create_llm_client,
+)
 from utils.prompt_loader import render_prompt_template
 from utils.timezone import get_bjt_date_str, get_bjt_weekday_str
 
@@ -56,14 +62,16 @@ def build_batch_user_prompt(
     for e in batch_emails:
         text_source = e.body or e.snippet or ""
         clean_snippet = text_source.replace("\r", " ").replace("\n", " ").strip()[:2000]
-        clean_emails.append({
-            "uid": str(e.uid),
-            "sender": e.from_addr,
-            "date": e.date_str if hasattr(e, "date_str") else str(e.date),
-            "subject": e.subject,
-            "message_id": e.message_id,
-            "snippet": clean_snippet,
-        })
+        clean_emails.append(
+            {
+                "uid": str(e.uid),
+                "sender": e.from_addr,
+                "date": e.date_str if hasattr(e, "date_str") else str(e.date),
+                "subject": e.subject,
+                "message_id": e.message_id,
+                "snippet": clean_snippet,
+            }
+        )
 
     return render_prompt_template(
         PROMPTS_DIR,
@@ -84,18 +92,22 @@ class AgentEngine:
         api_key: str = DEEPSEEK_API_KEY,
         model: str = DEEPSEEK_MODEL,
         timeout: float = DEEPSEEK_TIMEOUT,
+        llm_config: LLMConfig | None = None,
     ):
-        self.api_key = api_key
-        self.model = model
-        self.timeout = timeout
-        self.client = None
-        if self.api_key:
-            self.client = OpenAI(
-                api_key=self.api_key,
-                base_url="https://api.deepseek.com",
-                timeout=self.timeout,
-                max_retries=2,
+        if llm_config is not None:
+            self.llm_config = llm_config
+        else:
+            self.llm_config = LLMConfig(
+                provider="deepseek",
+                api_key=api_key,
+                base_url=DEEPSEEK_BASE_URL,
+                model=model,
+                timeout=timeout,
             )
+        self.api_key = self.llm_config.api_key
+        self.model = self.llm_config.model
+        self.timeout = self.llm_config.timeout
+        self.client = create_llm_client(self.llm_config, max_retries=2) if self.api_key else None
 
     def run_batch_triage(
         self,
@@ -137,9 +149,7 @@ class AgentEngine:
         memory = context.memory
 
         # 建立当前批次按 Message-ID 索引的垃圾状态映射
-        msg_id_spam_map: dict[str, bool] = {
-            e.message_id: (context.current_code == "spam") for e in batch_emails if e.message_id
-        }
+        msg_id_spam_map: dict[str, bool] = {e.message_id: (context.current_code == "spam") for e in batch_emails if e.message_id}
 
         if not self.client:
             print("[Agent Engine Warning] 离线模式：无 API KEY，本批次跳过处置且不记录已处理状态")
@@ -175,13 +185,14 @@ class AgentEngine:
                     pass
 
             try:
-                resp = self.client.chat.completions.create(
-                    model=self.model,
+                req_kwargs = build_chat_completion_kwargs(
+                    self.llm_config,
                     messages=messages,
                     tools=AGENT_TOOLS,
                     tool_choice="auto",
                     temperature=0.1,
                 )
+                resp = self.client.chat.completions.create(**req_kwargs)
             except Exception as e:
                 print(f"[Agent Engine Turn {turn} Error] API 调用失败: {e}", file=sys.stderr)
                 break
@@ -191,21 +202,7 @@ class AgentEngine:
             content = msg.content or ""
             tool_calls = msg.tool_calls or []
 
-            assistant_msg: dict[str, Any] = {"role": "assistant"}
-            if content:
-                assistant_msg["content"] = content
-            if tool_calls:
-                assistant_msg["tool_calls"] = [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {
-                            "name": tc.function.name,
-                            "arguments": tc.function.arguments,
-                        },
-                    }
-                    for tc in tool_calls
-                ]
+            assistant_msg = build_assistant_message(msg)
             messages.append(assistant_msg)
 
             # 如果没有工具调用，先检查本批次是否所有邮件均已确立去向
@@ -216,9 +213,7 @@ class AgentEngine:
                     reconcile_attempted = True
                     unhandled_list = [f"- [UID: {e.uid}] 主题: {e.subject}" for e in unhandled_emails]
                     reminder = (
-                        f"当前批次中仍有 {len(unhandled_emails)} 封待办邮件尚未调用工具明确去向：\n"
-                        + "\n".join(unhandled_list)
-                        + "\n请先按系统规则调用 `read_email_content` 完整阅读尚未读全的邮件，再为具备操作条件的邮件调用 `route_emails` 明确处置去向。"
+                        f"当前批次中仍有 {len(unhandled_emails)} 封待办邮件尚未调用工具明确去向：\n" + "\n".join(unhandled_list) + "\n请先按系统规则调用 `read_email_content` 完整阅读尚未读全的邮件，再为具备操作条件的邮件调用 `route_emails` 明确处置去向。"
                         "每封邮件只能选择一个 destination；保留收件箱使用 `route_emails(emails=[{'email_uid': UID, 'tldr': '仅属于此邮件的理由'}], destination='inbox')`，确认垃圾则选择 spam。"
                         "读取失败或仍被截断的邮件可保留未决并说明原因，不得为完成批次而绕过全文阅读；"
                         "学校活动邀请、可选报名等不符合日程准入规则的邮件只做分类，不得为补齐处置而创建日程。"
@@ -277,11 +272,13 @@ class AgentEngine:
                 else:
                     tool_content = _TOOL_JSON_ADAPTER.dump_json(tool_result).decode("utf-8")
 
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tc.id,
-                    "content": tool_content,
-                })
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": tool_content,
+                    }
+                )
 
         # 批次提交持久化状态：
         # 只登记经 route_emails 核验成功的邮件，即使同次调用中还有未核验的邮件。
