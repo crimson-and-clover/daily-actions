@@ -67,8 +67,10 @@ def report_failure_issue(
     headers = _github_headers(token)
     issues_url = f"https://api.github.com/repos/{repository}/issues"
     title = f"[Scheduler Alert] {target}"
-    safe_detail = detail.replace(token, "***") if token else detail
-    safe_detail = " ".join(safe_detail.splitlines()).replace("`", "'")[:500]
+    safe_detail = " ".join(detail.splitlines())
+    if token:
+        safe_detail = safe_detail.replace(token, "***")
+    safe_detail = safe_detail.replace("`", "'")[:500]
     fallback = f"https://github.com/{repository}/issues"
 
     try:
