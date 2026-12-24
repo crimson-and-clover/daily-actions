@@ -18,7 +18,7 @@ from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_MAX_INSTANCES, EVENT_J
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from .dispatcher import DispatchError, dispatch
+from .dispatcher import DispatchError, dispatch, run_local_module
 
 LOG = logging.getLogger("ci_scheduler")
 BJT = ZoneInfo("Asia/Shanghai")
@@ -31,9 +31,18 @@ class BeijingFormatter(logging.Formatter):
 
 @dataclass(frozen=True)
 class Job:
-    workflow: str
     cron: str
+    workflow: str | None = None
+    module: str | None = None
     enabled: bool = True
+
+    @property
+    def target(self) -> str:
+        if self.workflow is not None:
+            return self.workflow
+        if self.module is not None:
+            return f"local:{self.module}"
+        raise ValueError("Job 必须指定 workflow 或 module")
 
 
 @dataclass(frozen=True)
@@ -57,21 +66,28 @@ def load_schedule(path: Path) -> Schedule:
     grace = data.get("grace_seconds", 300)
     if type(grace) is not int or not 0 < grace <= 3600:
         raise ValueError("grace_seconds 必须是 1 至 3600 的整数")
+    timezone = ZoneInfo(data["timezone"])
     jobs = []
     for item in data["jobs"]:
-        workflow, expression = item["workflow"], item["cron"]
-        if not re.fullmatch(r"[\w-]+\.ya?ml", workflow):
+        workflow = item.get("workflow")
+        module = item.get("module")
+        if (workflow is None) == (module is None):
+            raise ValueError("每个任务必须且只能配置 workflow 或 module 之一")
+        if workflow is not None and (not isinstance(workflow, str) or not re.fullmatch(r"[\w-]+\.ya?ml", workflow)):
             raise ValueError(f"无效工作流文件名：{workflow}")
-        if len(expression.split()) != 5:
-            raise ValueError(f"{workflow} 必须使用有效的五段 cron")
-        CronTrigger.from_crontab(expression, timezone=ZoneInfo(data["timezone"]))
+        if module is not None and (not isinstance(module, str) or not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+", module)):
+            raise ValueError(f"无效本地模块名：{module}")
+        expression = item["cron"]
+        if not isinstance(expression, str) or len(expression.split()) != 5:
+            raise ValueError(f"{workflow or module} 必须使用有效的五段 cron")
+        CronTrigger.from_crontab(expression, timezone=timezone)
         enabled = item.get("enabled", True)
         if type(enabled) is not bool:
-            raise ValueError(f"{workflow} 的 enabled 必须是布尔值")
-        jobs.append(Job(workflow, expression, enabled))
-    if not jobs or len({job.workflow for job in jobs}) != len(jobs):
-        raise ValueError("jobs 不能为空，且每个工作流只能配置一次")
-    return Schedule(repository, ref, ZoneInfo(data["timezone"]), grace, tuple(jobs))
+            raise ValueError(f"{workflow or module} 的 enabled 必须是布尔值")
+        jobs.append(Job(cron=expression, workflow=workflow, module=module, enabled=enabled))
+    if not jobs or len({job.target for job in jobs}) != len(jobs):
+        raise ValueError("jobs 不能为空，且每个任务只能配置一次")
+    return Schedule(repository, ref, timezone, grace, tuple(jobs))
 
 
 def open_state(path: Path) -> sqlite3.Connection:
@@ -100,12 +116,12 @@ def run_job(schedule: Schedule, job: Job, state_path: Path, token: str) -> None:
     trigger = CronTrigger.from_crontab(job.cron, timezone=schedule.timezone)
     due = latest_due(trigger, datetime.now(UTC), schedule.grace_seconds)
     if due is None:
-        LOG.warning("%s 已超过补执行窗口，跳过", job.workflow)
+        LOG.warning("%s 已超过补执行窗口，跳过", job.target)
         return
     # APScheduler 在线程池内执行任务，每次使用独立连接，不能共享主线程的 SQLite 连接。
     with closing(open_state(state_path)) as db:
-        key = (schedule.repository, job.workflow, schedule.ref, due.isoformat())
-        # 在发请求前提交占位；进程崩溃后保留 dispatching，不能自动重发。
+        key = (schedule.repository, job.target, schedule.ref, due.isoformat())
+        # 在发请求/执行前提交占位；进程崩溃后保留 dispatching，不能自动重发。
         with db:
             claimed = db.execute(
                 "INSERT OR IGNORE INTO dispatches (repository, workflow, ref, scheduled_at, status) VALUES (?, ?, ?, ?, 'dispatching')",
@@ -113,15 +129,26 @@ def run_job(schedule: Schedule, job: Job, state_path: Path, token: str) -> None:
             ).rowcount
         if not claimed:
             return
-        LOG.info("派发 %s，计划时间 %s", job.workflow, due.astimezone(schedule.timezone).isoformat())
+        if job.module is not None:
+            LOG.info("执行本地任务 %s，计划时间 %s", job.target, due.astimezone(schedule.timezone).isoformat())
+        else:
+            LOG.info("派发 %s，计划时间 %s", job.target, due.astimezone(schedule.timezone).isoformat())
         try:
-            detail = dispatch(schedule.repository, job.workflow, schedule.ref, token)
+            if job.module is not None:
+                detail = run_local_module(job.module)
+                status = "completed"
+            else:
+                assert job.workflow is not None
+                detail = dispatch(schedule.repository, job.workflow, schedule.ref, token)
+                status = "submitted"
         except DispatchError as exc:
             status, detail = ("unknown" if exc.uncertain else "failed"), str(exc)
-            LOG.error("%s：%s；本次计划不自动重发", job.workflow, detail)
+            LOG.error("%s：%s；本次计划不自动重发", job.target, detail)
         else:
-            status = "submitted"
-            LOG.info("%s 已提交：%s", job.workflow, detail)
+            if status == "completed":
+                LOG.info("%s 执行完成：%s", job.target, detail)
+            else:
+                LOG.info("%s 已提交：%s", job.target, detail)
         with db:
             db.execute(
                 "UPDATE dispatches SET status = ?, detail = ? WHERE repository = ? AND workflow = ? AND ref = ? AND scheduled_at = ?",
@@ -141,7 +168,7 @@ def create_scheduler(schedule: Schedule, state_path: Path, token: str, now: date
         scheduler.add_job(
             run_job,
             trigger,
-            id=job.workflow,
+            id=job.target,
             args=(schedule, job, state_path, token),
             # 计划从 TOML 重建；让 APScheduler 合并宽限期内的积压，SQLite 防止重启重发。
             next_run_time=trigger.get_next_fire_time(None, now - timedelta(seconds=schedule.grace_seconds)),
@@ -166,21 +193,22 @@ def main() -> None:
     now = datetime.now(schedule.timezone)
     for job in schedule.jobs:
         if not job.enabled:
-            LOG.info("%s 已暂停（enabled=false）", job.workflow)
+            LOG.info("%s 已暂停（enabled=false）", job.target)
             continue
         trigger = CronTrigger.from_crontab(job.cron, timezone=schedule.timezone)
-        LOG.info("%s 下一次计划：%s", job.workflow, trigger.get_next_fire_time(None, now))
+        LOG.info("%s 下一次计划：%s", job.target, trigger.get_next_fire_time(None, now))
     if args.check:
         return
     token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if not token:
+    if any(job.enabled and job.workflow is not None for job in schedule.jobs) and not token:
         raise ValueError("必须设置 GITHUB_TOKEN（仅需目标仓库 Actions 写权限）")
     stopped = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stopped.set())
     with closing(open_state(args.state)) as db:
         for workflow, due, status in db.execute("SELECT workflow, scheduled_at, status FROM dispatches WHERE status IN ('dispatching', 'unknown')"):
-            LOG.warning("存在待人工确认的请求：%s %s %s，请检查 Actions，调度器不会重发", workflow, due, status)
+            hint = "请查看调度器日志" if workflow.startswith("local:") else "请检查 Actions"
+            LOG.warning("存在待人工确认的请求：%s %s %s，%s，调度器不会重发", workflow, due, status, hint)
     scheduler = create_scheduler(schedule, args.state, token, datetime.now(UTC))
     scheduler.start()
     try:

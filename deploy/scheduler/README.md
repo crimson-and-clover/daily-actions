@@ -1,6 +1,6 @@
 # VPS 调度器
 
-VPS 常驻进程按项目内的 TOML 计划向 GitHub 发送 HTTPS POST；报告继续在 GitHub Runner 上执行，继续使用仓库 Secrets、状态分支和 Pages。VPS 不需要开放端口，也不需要 Gmail 或模型密钥。
+VPS 常驻进程按项目内的 TOML 计划运行定时任务：大部分报告通过 HTTPS POST 派发至 GitHub Runner 执行（继续使用仓库 Secrets、状态分支和 Pages）；对 GitHub Actions 机房 IP 敏感的轻量任务（如 `glados_checkin.checkin`）支持通过 `module` 在调度容器内本地执行。VPS 不需要开放端口，也不需要 Gmail 或模型密钥。
 
 所有定时任务统一由 `schedules.toml` 管理，GitHub 工作流不再保留 schedule。Inbox History 使用 `enabled=false` 保持暂停，工作流原有的 `if: false` 也保留；恢复时两处均需调整。审查 CI 等事件驱动任务保持原触发方式。GitHub 排队和报告执行仍会耗时，不能保证指定时间收到邮件。
 
@@ -17,7 +17,7 @@ VPS 常驻进程按项目内的 TOML 计划向 GitHub 发送 HTTPS POST；报告
 ```bash
 cp deploy/scheduler/.env.example deploy/scheduler/.env
 chmod 600 deploy/scheduler/.env
-# 编辑 .env，填入 GITHUB_TOKEN，不要提交该文件
+# 编辑 .env，填入 GITHUB_TOKEN 与 COOKIES_GLADOS（如启用本地 GLaDOS 签到），不要提交该文件
 docker compose -f deploy/scheduler/compose.yml build
 docker compose -f deploy/scheduler/compose.yml run --rm scheduler \
   /app/.venv/bin/python -m ci_scheduler --config /app/schedules.toml --check
@@ -52,7 +52,7 @@ docker compose -f deploy/scheduler/compose.yml restart scheduler
 
 - APScheduler 使用内存任务存储，启动时从 TOML 重建计划，Token 不序列化到数据库；重建时从补执行窗口开始，由 APScheduler 合并最近的积压。
 - `scheduler-state` Docker volume 保存 SQLite 记录，以仓库、工作流、ref 和计划时间为唯一键。保留该卷，重启不会重新派发同一次计划。不要用 `down -v` 或多个独立部署来管理同一组计划。
-- 发请求前先写入 `dispatching`。正常返回后为 `submitted`，包含 GitHub 运行链接（旧版 204 响应仅有工作流页链接）。它只表示请求成功，不表示任务或邮件投递完成。
+- 发请求/执行前先写入 `dispatching`。远程工作流正常返回后为 `submitted`（包含 GitHub 运行链接，旧版 204 响应仅有工作流页链接）；本地模块任务正常退出后为 `completed`（记录最后一行输出摘要）。本地子进程会自动剥离 `GITHUB_TOKEN` 环境变量。
 - 超时、断线或 HTTP 5xx 标记为 `unknown`，其他 API 错误标记为 `failed`；进程在请求中途退出会保留 `dispatching`。所有这些状态均**不自动重试**，避免请求实际上已成功时重复发信。启动时会提示遗留的未知请求。
 - `grace_seconds=300`：重启时只允许派发最近五分钟内的计划。停机超过此窗口就跳过，避免把几天的邮件集中补发。
 - API 请求日志不打印 Token。日志使用 Docker 轮转；SQLite 历史记录保留在 volume 中。

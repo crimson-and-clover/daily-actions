@@ -16,9 +16,9 @@ __all__ = [
     "COOKIE_FILE",
     "COOKIES_GLADOS",
     "EXCHANGE_URL",
+    "IMPERSONATE_BROWSER",
     "ORIGIN_URL",
     "REFERER_URL",
-    "USER_AGENT",
     "validate_config",
 ]
 
@@ -42,4 +42,5 @@ CHECKIN_CHALLENGE_URL = f"{CHECKIN_URL}/challenge"
 EXCHANGE_URL = "https://glados.cloud/api/user/exchange"
 REFERER_URL = "https://glados.cloud/console/checkin"
 ORIGIN_URL = "https://glados.cloud"
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
+# 交由 curl_cffi 统一模拟 Chrome 的 TLS/HTTP2 指纹与配套 User-Agent / Sec-Ch-Ua 头
+IMPERSONATE_BROWSER = "chrome"
