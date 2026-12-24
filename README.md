@@ -57,7 +57,8 @@
 | `GMAIL_USER` | **必需** | Gmail 发信账号 | `inbox-agent`, `paper-agent`, `market-fx`, `world-news` |
 | `GMAIL_APP_PASS` | **必需** | Google 专用 16 位应用密码 (非登录密码) | `inbox-agent`, `paper-agent`, `market-fx`, `world-news` |
 | `NOTIFICATION_EMAILS`| 可选 | 接收通知的目标邮箱，多个地址用英文逗号分隔 (默认同 `GMAIL_USER`) | `market-fx`, `world-news` |
-| `DEEPSEEK_API_KEY` | **必需** | 驱动学术精读、要闻降噪与收件箱分流的大模型密钥 | `inbox-agent`, `paper-agent`, `world-news` |
+| `DEEPSEEK_API_KEY` | **必需**（`inbox-agent` 切 Kimi 时可选） | 驱动学术精读、要闻降噪与默认收件箱分流的大模型密钥 | `inbox-agent`, `paper-agent`, `world-news`, `reviewer-radar` |
+| `KIMI_API_KEY` | 可选（启用 Kimi 时必需） | 配合 Actions Variable `INBOX_LLM_PROVIDER=kimi` 驱动 Kimi K3.1 Pro 推理 | `inbox-agent`, `inbox-history-agent` |
 | `INBOX_STATE_KEY` | **必需** | 收件箱记忆库 AES 对称加密密钥 (`python scripts/generate_inbox_key.py`) | `inbox-agent`, `inbox-history-agent` |
 | `COOKIES_GLADOS` | 可选 | GLaDOS 鉴权 Cookie (支持 Base64 或原始文本) | `glados-checkin` |
 

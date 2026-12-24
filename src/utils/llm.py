@@ -47,12 +47,12 @@ def resolve_llm_config(
     provider: str | None = None,
     provider_env: str | None = None,
     default_provider: str = "deepseek",
-    deepseek_model: str = DEFAULT_DEEPSEEK_MODEL,
-    kimi_model: str = DEFAULT_KIMI_MODEL,
+    deepseek_model: str | None = None,
+    kimi_model: str | None = None,
     timeout: float = 30.0,
     kimi_reasoning_effort: str | None = None,
 ) -> LLMConfig:
-    """按优先级解析当前 Agent 的大模型配置：显式参数 > 模块专属环境变量 > LLM_PROVIDER > 默认值。"""
+    """按优先级解析当前 Agent 的大模型配置：显式参数 > 环境变量 > 常量默认值。"""
     raw_provider = provider
     if not raw_provider and provider_env:
         raw_provider = os.getenv(provider_env)
@@ -65,8 +65,8 @@ def resolve_llm_config(
     if resolved_provider == "kimi":
         api_key = (os.getenv("KIMI_API_KEY") or os.getenv("MOONSHOT_API_KEY") or "").strip()
         base_url = (os.getenv("KIMI_BASE_URL") or KIMI_BASE_URL).strip()
-        model = (os.getenv("KIMI_MODEL") or kimi_model).strip()
-        effort_raw = (os.getenv("KIMI_REASONING_EFFORT") or kimi_reasoning_effort or DEFAULT_KIMI_REASONING_EFFORT).strip().lower()
+        model = (kimi_model or "").strip() or (os.getenv("KIMI_MODEL") or DEFAULT_KIMI_MODEL).strip()
+        effort_raw = ((kimi_reasoning_effort or "").strip() or (os.getenv("KIMI_REASONING_EFFORT") or DEFAULT_KIMI_REASONING_EFFORT).strip()).lower()
         reasoning_effort: str | None = None
         if model.startswith("kimi-k3"):
             if effort_raw not in VALID_KIMI_REASONING_EFFORTS:
@@ -83,7 +83,7 @@ def resolve_llm_config(
 
     api_key = (os.getenv("DEEPSEEK_API_KEY") or "").strip()
     base_url = (os.getenv("DEEPSEEK_BASE_URL") or DEEPSEEK_BASE_URL).strip()
-    model = (os.getenv("DEEPSEEK_MODEL") or deepseek_model).strip()
+    model = (deepseek_model or "").strip() or (os.getenv("DEEPSEEK_MODEL") or DEFAULT_DEEPSEEK_MODEL).strip()
     return LLMConfig(
         provider="deepseek",
         api_key=api_key,
@@ -124,19 +124,20 @@ def build_chat_completion_kwargs(
     return params
 
 
-def build_assistant_message(msg: Any) -> dict[str, Any]:
+def build_assistant_message(msg: Any, *, include_reasoning: bool = False) -> dict[str, Any]:
     """
     构造多轮 ReAct 历史中的 assistant 消息字典。
-    兼容 Kimi K3 保留式思考（Preserved Thinking）：当返回体携带非空字符串 reasoning_content 时原样透传，
-    避免丢失思考链或破坏前缀缓存。
+    仅当 include_reasoning=True（如 Kimi K3 保留式思考）且返回体携带非空字符串 reasoning_content 时透传该字段，
+    避免向不支持回传该字段的 Provider 触发参数错误。
     """
     assistant_msg: dict[str, Any] = {"role": "assistant"}
     content = getattr(msg, "content", None)
     if content:
         assistant_msg["content"] = content
-    reasoning_content = getattr(msg, "reasoning_content", None)
-    if isinstance(reasoning_content, str) and reasoning_content:
-        assistant_msg["reasoning_content"] = reasoning_content
+    if include_reasoning:
+        reasoning_content = getattr(msg, "reasoning_content", None)
+        if isinstance(reasoning_content, str) and reasoning_content:
+            assistant_msg["reasoning_content"] = reasoning_content
     tool_calls = getattr(msg, "tool_calls", None) or []
     if tool_calls:
         assistant_msg["tool_calls"] = [

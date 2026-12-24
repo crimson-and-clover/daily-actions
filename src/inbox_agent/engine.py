@@ -202,7 +202,7 @@ class AgentEngine:
             content = msg.content or ""
             tool_calls = msg.tool_calls or []
 
-            assistant_msg = build_assistant_message(msg)
+            assistant_msg = build_assistant_message(msg, include_reasoning=self.llm_config.is_kimi)
             messages.append(assistant_msg)
 
             # 如果没有工具调用，先检查本批次是否所有邮件均已确立去向

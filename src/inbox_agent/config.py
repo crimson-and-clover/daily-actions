@@ -46,7 +46,6 @@ def get_inbox_llm_config() -> LLMConfig:
     return resolve_llm_config(
         provider_env="INBOX_LLM_PROVIDER",
         default_provider="deepseek",
-        deepseek_model=DEEPSEEK_MODEL,
         timeout=DEEPSEEK_TIMEOUT,
     )
 

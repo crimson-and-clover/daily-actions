@@ -51,6 +51,16 @@ class TestLLMUtilsAndKimiIntegration(unittest.TestCase):
             self.assertEqual(cfg.reasoning_effort, "high")
             self.assertEqual(cfg.timeout, 120.0)
 
+        # 显式参数优先于环境变量
+        with patch.dict(
+            os.environ,
+            {"LLM_PROVIDER": "kimi", "KIMI_API_KEY": "sk-kimi", "KIMI_MODEL": "kimi-k3", "KIMI_REASONING_EFFORT": "low"},
+            clear=True,
+        ):
+            cfg = resolve_llm_config(kimi_model="kimi-k3.1-pro", kimi_reasoning_effort="high")
+            self.assertEqual(cfg.model, "kimi-k3.1-pro")
+            self.assertEqual(cfg.reasoning_effort, "high")
+
     def test_resolve_llm_config_rejects_invalid_provider_and_effort(self):
         with patch.dict(os.environ, {"LLM_PROVIDER": "unknown"}, clear=True):
             with self.assertRaises(ValueError):
@@ -88,14 +98,17 @@ class TestLLMUtilsAndKimiIntegration(unittest.TestCase):
     def test_build_assistant_message_preserves_reasoning_content(self):
         tc = SimpleNamespace(id="call_1", function=SimpleNamespace(name="route_emails", arguments="{}"))
         msg_with_rc = SimpleNamespace(content="", reasoning_content="先思考再分流", tool_calls=[tc])
-        out = build_assistant_message(msg_with_rc)
-        self.assertEqual(out["role"], "assistant")
-        self.assertEqual(out["reasoning_content"], "先思考再分流")
-        self.assertNotIn("content", out)
-        self.assertEqual(len(out["tool_calls"]), 1)
+        out_kimi = build_assistant_message(msg_with_rc, include_reasoning=True)
+        self.assertEqual(out_kimi["role"], "assistant")
+        self.assertEqual(out_kimi["reasoning_content"], "先思考再分流")
+        self.assertNotIn("content", out_kimi)
+        self.assertEqual(len(out_kimi["tool_calls"]), 1)
+
+        out_default = build_assistant_message(msg_with_rc)
+        self.assertNotIn("reasoning_content", out_default)
 
         msg_plain = SimpleNamespace(content="完成", tool_calls=None)
-        out_plain = build_assistant_message(msg_plain)
+        out_plain = build_assistant_message(msg_plain, include_reasoning=True)
         self.assertEqual(out_plain, {"role": "assistant", "content": "完成"})
 
     def test_inbox_engine_kimi_omits_temperature_and_passes_reasoning_content_across_turns(self):
