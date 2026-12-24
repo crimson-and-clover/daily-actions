@@ -10,6 +10,7 @@
 [![Linter & Formatter](https://img.shields.io/badge/Linter%20%26%20Formatter-Ruff-black?logo=ruff&logoColor=white)](https://docs.astral.sh/ruff/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](#)
 
+[![CI Tests](https://github.com/crimson-and-clover/daily-actions/actions/workflows/ci.yml/badge.svg)](https://github.com/crimson-and-clover/daily-actions/actions/workflows/ci.yml)
 [![Paper Agent](https://github.com/crimson-and-clover/daily-actions/actions/workflows/paper-agent.yml/badge.svg)](https://github.com/crimson-and-clover/daily-actions/actions/workflows/paper-agent.yml)
 [![Inbox Agent](https://github.com/crimson-and-clover/daily-actions/actions/workflows/inbox-agent.yml/badge.svg)](https://github.com/crimson-and-clover/daily-actions/actions/workflows/inbox-agent.yml)
 [![Inbox History Agent](https://github.com/crimson-and-clover/daily-actions/actions/workflows/inbox-history-agent.yml/badge.svg)](https://github.com/crimson-and-clover/daily-actions/actions/workflows/inbox-history-agent.yml)
@@ -28,7 +29,7 @@
 
 | 模块组件 | 调度周期 | 核心职能与业务价值 | 交付通道 | 详细配置 |
 | :--- | :--- | :--- | :--- | :---: |
-| **📬 Inbox Agent** | 每日 08:10 / 13:10 / 20:10<br>由 VPS 调度器触发 | **日常收件箱智能整理**：四维分类分流，日程待办提炼，自动归档 `商业推广`/`系统通知`，绝不物理硬删 | Gmail 卡片 | [README](src/inbox_agent/README.md) |
+| **📬 Inbox Agent** | 每日 08:10 / 13:10 / 20:10<br>由 VPS 调度器触发 | **日常收件箱智能整理**：单一去向分流，跨天日程提炼与完成核销，按需读取 PDF/文本附件，随简报附带 `.ics` 日历，绝不物理硬删 | Gmail 卡片 + `.ics` | [README](src/inbox_agent/README.md) |
 | **📦 Inbox History** | *已暂停调度 (暂时停用)* | **90天历史积压整理**：从最旧到较新按 10 封小批次研判，过期废件移入回收站，历史凭证与推广分类归档 | Gmail 报告 | [README](src/inbox_agent/README.md) |
 | **🤖 Paper Agent** | 工作日 08:35<br>由 VPS 调度器触发 | **AI 论文追踪**：追踪 8 大前沿赛道，大模型初筛与全文精读，提取方法架构图并探测官方存活开源代码 | Gmail / Pages | [README](src/paper_agent/README.md) |
 | **📊 Market FX** | 周二至周六 06:15<br>由 VPS 调度器触发 | **宏观资产与外汇早报**：主流外汇追踪、澳元真分位数、越南盾三角套算、美股科技大盘与大宗指标 | Gmail / Pages | [README](src/market_fx/README.md) |
@@ -42,8 +43,8 @@
 
 - **统一面向对象路径 (`pathlib.Path`)**：全工程彻底杜绝裸 `str` 路径，保证 Windows/Linux 跨平台绝对鲁棒。
 - **配置自闭环与启动预校验 (`validate_config`)**：各任务独立维护自身 `config.py`，入口统一快速失败（Fail-Fast），绝不中途静默崩溃。
-- **邮件服务纯函数解耦 (`utils.mailer`)**：基于 `redmail` 现代化邮件引擎与 `tenacity` 指数退避，发送方法接受显式凭证入参。
-- **极速代码质量流水线 (`Ruff`)**：基于 Ruff 统一管理 Lint 与 Format，严格保障 0 Warning / 0 Error 代码规范。
+- **邮件服务纯函数解耦 (`utils.mailer`)**：基于 `redmail` 现代化邮件引擎与 `tenacity` 指数退避，支持 HTML 简报与 `text/calendar` `.ics` 附件发送，显式传入凭据。
+- **自动化测试与极速代码门禁 (`Ruff` + `unittest`)**：`.github/workflows/ci.yml` 在每次 PR / `master` 推送时自动运行 `ruff check src tests` 与无凭据单元测试套件，保障零回归。
 
 ---
 
@@ -73,17 +74,19 @@
 
 ```text
 daily-actions/
-├── .github/workflows/       # 声明式 GitHub Actions 编排配置
+├── .github/workflows/       # 声明式 GitHub Actions 编排配置（含 CI 测试门禁 ci.yml）
+├── deploy/                  # VPS 常驻调度器配置与部署说明
 ├── docs/                    # GitHub Pages 静态门户与研报历史归档
 ├── scripts/                 # 运维工具 (如 generate_inbox_key.py, init_state_branches.{sh,ps1})
 ├── src/                     # 标准 Python 模块源码根目录 (各组件均含独立 README)
-│   ├── inbox_agent/         # 📬 收件箱智能分流、DDL提炼与 90 天历史沉淀归档
+│   ├── inbox_agent/         # 📬 收件箱智能分流、日程提炼/核销、.ics 导出与历史归档
 │   ├── paper_agent/         # 🤖 前沿 AI 学术研究追踪与两阶段研判
 │   ├── market_fx/           # 📊 宏观金融、外汇矩阵与美股指标
 │   ├── world_news/          # 🌐 全球多源资讯聚合与量化研判
 │   ├── glados_checkin/      # 🛡️ GLaDOS 自动签到保活
 │   ├── ffmpeg_mirror/       # 🚀 FFmpeg 上游构建镜像同步
 │   └── utils/               # 公共组件 (邮件分发引擎、页面生成器、Prompt 渲染器与时区工具)
+├── tests/                   # 单元测试套件 (无凭据 CI 回归基线)
 ├── pyproject.toml           # 项目元数据与依赖定义 (基于 uv 与 hatchling)
 └── uv.lock                  # 依赖确定性锁文件
 ```
@@ -109,9 +112,10 @@ uv run python -m paper_agent.agent
 uv run python -m market_fx.report
 uv run python -m world_news.report
 
-# 4. 代码规范检查与格式化 (宽度 256)
-uv run ruff check src/ scripts/
-uv run ruff format src/ scripts/
+# 4. 运行单元测试与代码规范检查 (宽度 256)
+uv run ruff check src tests
+uv run python -m unittest discover -s tests -t .
+uv run ruff format src/ tests/ scripts/
 ```
 
 ---
