@@ -19,11 +19,11 @@ from pathlib import Path
 from inbox_agent.classifier import classify_history_email
 from inbox_agent.config import (
     BATCH_SIZE,
-    DEEPSEEK_API_KEY,
     GMAIL_APP_PASS,
     GMAIL_USER,
     IS_CI,
     PRUNE_DAYS,
+    get_inbox_llm_config,
     get_now_bjt,
     validate_config,
 )
@@ -35,8 +35,10 @@ from utils.mailer import send_email_html
 
 def main():
     validate_config(require_deepseek=True)
+    llm_config = get_inbox_llm_config()
     now_dt = get_now_bjt()
     print(f"=== [Inbox History Agent] 启动历史邮件清理与归档任务 ({now_dt.strftime('%Y-%m-%d %H:%M:%S')} BJT) ===")
+    print(f"[LLM] 当前模型配置: {llm_config.describe()}")
 
     history_memory = HistoryMemory()
     inbox_memory = InboxMemory()
@@ -118,7 +120,7 @@ def main():
             uid = item.uid
             subject = item.subject or "无主题"
 
-            decision = classify_history_email(item, DEEPSEEK_API_KEY, my_email=GMAIL_USER)
+            decision = classify_history_email(item, my_email=GMAIL_USER, llm_config=llm_config)
             action = decision.get("action", "delete")
             reason = decision.get("reason", "")
             tldr = decision.get("tldr", "")

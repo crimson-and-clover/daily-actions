@@ -4,6 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from utils.llm import LLMConfig, resolve_llm_config
 from utils.timezone import BJT, get_now_bjt
 
 load_dotenv()
@@ -21,10 +22,12 @@ __all__ = [
     "INBOX_MEMORY_FILE",
     "INBOX_STATE_KEY",
     "IS_CI",
+    "KIMI_API_KEY",
     "MAX_AGENT_TURNS",
     "MAX_EMAILS_PER_RUN",
     "PRUNE_DAYS",
     "TEMPLATES_HTML_DIR",
+    "get_inbox_llm_config",
     "get_now_bjt",
     "validate_config",
 ]
@@ -34,7 +37,17 @@ INBOX_STATE_KEY = (os.getenv("INBOX_STATE_KEY") or "").strip()
 GMAIL_USER = (os.getenv("GMAIL_USER") or "").strip()
 GMAIL_APP_PASS = (os.getenv("GMAIL_APP_PASS") or "").replace(" ", "").strip()
 DEEPSEEK_API_KEY = (os.getenv("DEEPSEEK_API_KEY") or "").strip()
+KIMI_API_KEY = (os.getenv("KIMI_API_KEY") or os.getenv("MOONSHOT_API_KEY") or "").strip()
 IS_CI = bool(os.getenv("CI"))
+
+
+def get_inbox_llm_config() -> LLMConfig:
+    """解析 Inbox Agent 当前生效的大模型配置（支持 INBOX_LLM_PROVIDER / LLM_PROVIDER 切换 Kimi 与 DeepSeek）。"""
+    return resolve_llm_config(
+        provider_env="INBOX_LLM_PROVIDER",
+        default_provider="deepseek",
+        timeout=DEEPSEEK_TIMEOUT,
+    )
 
 
 def validate_config(require_deepseek: bool = True) -> None:
@@ -44,8 +57,14 @@ def validate_config(require_deepseek: bool = True) -> None:
         errors.append("缺少 GMAIL_USER 邮箱配置")
     if not GMAIL_APP_PASS:
         errors.append("缺少 GMAIL_APP_PASS 应用密码配置")
-    if require_deepseek and not DEEPSEEK_API_KEY:
-        errors.append("缺少 DEEPSEEK_API_KEY 大模型密钥配置")
+    if require_deepseek:
+        try:
+            llm_cfg = get_inbox_llm_config()
+        except ValueError as exc:
+            errors.append(str(exc))
+        else:
+            if not llm_cfg.api_key:
+                errors.append(f"缺少 {llm_cfg.env_key_name} 大模型密钥配置（当前 provider={llm_cfg.provider}）")
     if not INBOX_STATE_KEY:
         if IS_CI:
             errors.append("CI 环境中必须配置 INBOX_STATE_KEY Secrets")

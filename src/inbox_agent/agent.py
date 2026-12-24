@@ -17,12 +17,12 @@ from pathlib import Path
 
 from inbox_agent.config import (
     BATCH_SIZE,
-    DEEPSEEK_API_KEY,
     FETCH_DAYS_LIMIT,
     GMAIL_APP_PASS,
     GMAIL_USER,
     IS_CI,
     MAX_EMAILS_PER_RUN,
+    get_inbox_llm_config,
     get_now_bjt,
     validate_config,
 )
@@ -121,7 +121,9 @@ def main():
         memory=memory,
         current_code="inbox",
     )
-    engine = AgentEngine(api_key=DEEPSEEK_API_KEY)
+    llm_config = get_inbox_llm_config()
+    print(f"[LLM] 当前模型配置: {llm_config.describe()}")
+    engine = AgentEngine(llm_config=llm_config)
 
     # -------------------------------------------------------------------------
     # 阶段 2.5: 内部自动化与系统报告硬规则预过滤 (Rule-based Pre-filter)
@@ -254,11 +256,7 @@ def main():
     # 阶段 6: 邮件简报渲染与通知分发
     # -------------------------------------------------------------------------
     # 按 schedule_id 从最终活跃日程池取最新权威对象并去重，确保 HTML 简报、标题计数与 .ics 附件三者完全一致
-    active_by_id = {
-        s["schedule_id"]: s
-        for s in memory.get_active_schedules()
-        if s.get("schedule_id")
-    }
+    active_by_id = {s["schedule_id"]: s for s in memory.get_active_schedules() if s.get("schedule_id")}
     all_schedules = []
     seen_schedule_ids: set[str] = set()
     for s in inbox_tracker.schedules + spam_tracker.schedules:

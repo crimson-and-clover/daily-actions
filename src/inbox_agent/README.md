@@ -61,7 +61,11 @@
 | :--- | :--- :--- | :--- |
 | `GMAIL_USER` | **必需** | Gmail 账号（如 `user@gmail.com`） |
 | `GMAIL_APP_PASS` | **必需** | Google 专用 16 位应用密码（非登录密码） |
-| `DEEPSEEK_API_KEY` | **必需** | 用于邮件多轮决策、日程提炼与工具调用的模型密钥 |
+| `DEEPSEEK_API_KEY` | **条件必需** | 默认 Provider（`deepseek`）的大模型密钥 |
+| `KIMI_API_KEY` | **条件必需** | 启用 Kimi（`INBOX_LLM_PROVIDER=kimi` 或 `LLM_PROVIDER=kimi`）时的模型密钥（GitHub Actions 请配置 `KIMI_API_KEY`，本地环境变量同时兼容 `MOONSHOT_API_KEY`） |
+| `INBOX_LLM_PROVIDER` | 可选（Variables） | 单独控制 Inbox Agent 的模型服务商：`deepseek`（默认）或 `kimi`；未设置时回退 `LLM_PROVIDER` |
+| `KIMI_MODEL` | 可选（Variables） | Kimi 模型名，默认 `kimi-k3.1-pro` |
+| `KIMI_REASONING_EFFORT` | 可选（Variables） | Kimi K3 系列推理强度：`low`（默认）/ `high` / `max` |
 | `INBOX_STATE_KEY` | **必需** | 收件箱记忆库 Fernet AES 对称加密密钥，保护邮件隐私与状态 |
 
 ### 生成加密密钥
