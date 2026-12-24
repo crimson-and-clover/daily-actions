@@ -10,7 +10,7 @@ VPS 常驻进程按项目内的 TOML 计划运行定时任务：大部分报告�
 
 需要安装 Docker Engine 和 Compose 插件，并确保 Docker 开机启动。
 
-创建 Fine-grained PAT，仅授权此仓库，Repository permissions 中设置 **Actions: Read and write**。Token 只用于触发工作流；留意有效期，到期后更新配置并重建容器。
+创建 Fine-grained PAT，仅授权此仓库，Repository permissions 中设置 **Actions: Read and write**；如任务配置了 `alert_on_failure = true`（如本地 GLaDOS 签到），还需补充 **Issues: Read and write** 用于失败时创建或追加告警 Issue。留意有效期，到期后更新配置并重建容器。
 
 在仓库根目录执行：
 
@@ -64,7 +64,7 @@ docker compose -f deploy/scheduler/compose.yml exec scheduler \
   /app/.venv/bin/python -c "import sqlite3; c=sqlite3.connect('/data/dispatches.sqlite3'); print(*c.execute('SELECT workflow, scheduled_at, status, detail FROM dispatches ORDER BY scheduled_at DESC LIMIT 20'), sep='\n')"
 ```
 
-遇到 `unknown` / `dispatching`，先在 GitHub Actions 核对该时间是否已有运行，再决定是否手动触发。`failed` 应先修复权限、Token 或工作流配置，再手动补触发；不要清空数据库来重试。当前没有失败通知服务，需查看容器日志和 GitHub 运行结果。
+遇到 `unknown` / `dispatching`，先在 GitHub Actions 核对该时间是否已有运行，再决定是否手动触发。`failed` 应先修复权限、Token 或工作流配置，再手动补触发；不要清空数据库来重试。配置了 `alert_on_failure = true` 的任务在进入 `failed` 或 `unknown` 时，会在目标仓库新建或复用带有 `scheduler-alert` 标签的 Open Issue（无则新建、有则追加评论，修复后关闭即可）；告警上报失败仅记录日志，不影响调度器本身。未开启该开关的任务仍需查看容器日志和 GitHub 运行结果。
 
 ## 本地检查
 
