@@ -18,7 +18,7 @@ from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_MAX_INSTANCES, EVENT_J
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from .dispatcher import DispatchError, dispatch, run_local_module
+from .dispatcher import DispatchError, dispatch, report_failure_issue, run_local_module
 
 LOG = logging.getLogger("ci_scheduler")
 BJT = ZoneInfo("Asia/Shanghai")
@@ -35,6 +35,7 @@ class Job:
     workflow: str | None = None
     module: str | None = None
     enabled: bool = True
+    alert_on_failure: bool = False
 
     @property
     def target(self) -> str:
@@ -84,7 +85,10 @@ def load_schedule(path: Path) -> Schedule:
         enabled = item.get("enabled", True)
         if type(enabled) is not bool:
             raise ValueError(f"{workflow or module} 的 enabled 必须是布尔值")
-        jobs.append(Job(cron=expression, workflow=workflow, module=module, enabled=enabled))
+        alert_on_failure = item.get("alert_on_failure", False)
+        if type(alert_on_failure) is not bool:
+            raise ValueError(f"{workflow or module} 的 alert_on_failure 必须是布尔值")
+        jobs.append(Job(cron=expression, workflow=workflow, module=module, enabled=enabled, alert_on_failure=alert_on_failure))
     if not jobs or len({job.target for job in jobs}) != len(jobs):
         raise ValueError("jobs 不能为空，且每个任务只能配置一次")
     return Schedule(repository, ref, timezone, grace, tuple(jobs))
@@ -154,6 +158,23 @@ def run_job(schedule: Schedule, job: Job, state_path: Path, token: str) -> None:
                 "UPDATE dispatches SET status = ?, detail = ? WHERE repository = ? AND workflow = ? AND ref = ? AND scheduled_at = ?",
                 (status, detail, *key),
             )
+    if status in {"failed", "unknown"} and job.alert_on_failure:
+        if not token:
+            LOG.warning("%s 失败，但未配置 GITHUB_TOKEN，跳过提交告警 Issue", job.target)
+            return
+        try:
+            issue_url = report_failure_issue(
+                schedule.repository,
+                job.target,
+                due.astimezone(schedule.timezone).isoformat(),
+                status,
+                detail,
+                token,
+            )
+        except DispatchError as exc:
+            LOG.warning("%s 提交失败告警 Issue 失败：%s", job.target, exc)
+        else:
+            LOG.info("%s 已记录失败告警 Issue：%s", job.target, issue_url)
 
 
 def create_scheduler(schedule: Schedule, state_path: Path, token: str, now: datetime) -> BackgroundScheduler:
@@ -200,8 +221,8 @@ def main() -> None:
     if args.check:
         return
     token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if any(job.enabled and job.workflow is not None for job in schedule.jobs) and not token:
-        raise ValueError("必须设置 GITHUB_TOKEN（仅需目标仓库 Actions 写权限）")
+    if any(job.enabled and (job.workflow is not None or job.alert_on_failure) for job in schedule.jobs) and not token:
+        raise ValueError("必须设置 GITHUB_TOKEN（用于派发工作流或提交失败告警 Issue）")
     stopped = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stopped.set())
