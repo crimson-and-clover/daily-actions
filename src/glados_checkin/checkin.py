@@ -63,6 +63,8 @@ def setup_cookies():
         sys.exit(1)
     with COOKIE_FILE.open(mode="w", encoding="utf-8") as f:
         f.write(cookies_text)
+    if sys.platform != "win32":
+        COOKIE_FILE.chmod(0o600)
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1.5, min=1.0, max=10.0), reraise=False)
@@ -126,7 +128,7 @@ def run_checkin() -> tuple[bool, float]:
     except json.JSONDecodeError:
         body = response.text if response is not None else ""
         print(f"❌ 解析响应失败: 响应内容不是有效的 JSON\n{body}")
-        return False, 0.0
+        raise
 
 
 def analyze_result(data: dict[str, Any]) -> tuple[bool, float]:
@@ -147,11 +149,12 @@ def analyze_result(data: dict[str, Any]) -> tuple[bool, float]:
 
 
 if __name__ == "__main__":
-    import sys
-
     setup_cookies()
-    success, balance = run_checkin()
-    if success and balance >= 500:
-        print("🎉 恭喜！你已经满足兑换条件，可以进行兑换了！")
-        success = run_exchange()
+    try:
+        success, balance = run_checkin()
+        if success and balance >= 500:
+            print("🎉 恭喜！你已经满足兑换条件，可以进行兑换了！")
+            success = run_exchange()
+    finally:
+        COOKIE_FILE.unlink(missing_ok=True)
     sys.exit(0 if success else 1)

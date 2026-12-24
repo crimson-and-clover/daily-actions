@@ -207,7 +207,8 @@ def main() -> None:
         signal.signal(signum, lambda *_: stopped.set())
     with closing(open_state(args.state)) as db:
         for workflow, due, status in db.execute("SELECT workflow, scheduled_at, status FROM dispatches WHERE status IN ('dispatching', 'unknown')"):
-            LOG.warning("存在待人工确认的请求：%s %s %s，请检查 Actions，调度器不会重发", workflow, due, status)
+            hint = "请查看调度器日志" if workflow.startswith("local:") else "请检查 Actions"
+            LOG.warning("存在待人工确认的请求：%s %s %s，%s，调度器不会重发", workflow, due, status, hint)
     scheduler = create_scheduler(schedule, args.state, token, datetime.now(UTC))
     scheduler.start()
     try:

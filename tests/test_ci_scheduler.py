@@ -48,7 +48,7 @@ class TestCiScheduler(unittest.TestCase):
             captured_env.update(env)
             self.assertEqual(encoding, "utf-8")
             self.assertEqual(errors, "replace")
-            return subprocess.CompletedProcess(cmd, 0, stdout="line1\n✅ 签到成功\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="line1\n✅ 签到成功\n", stderr="Retrying...\n")
 
         with patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_secret", "COOKIES_GLADOS": "abc"}, clear=False):
             with patch("ci_scheduler.dispatcher.subprocess.run", side_effect=fake_run):

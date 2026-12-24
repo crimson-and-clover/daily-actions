@@ -68,7 +68,11 @@ def run_local_module(module: str, *, timeout: int = LOCAL_JOB_TIMEOUT_SECONDS) -
     except OSError as exc:
         raise DispatchError(f"无法启动本地任务（{type(exc).__name__}）", uncertain=False) from exc
 
-    lines = [line.strip() for line in (completed.stdout + "\n" + completed.stderr).splitlines() if line.strip()]
+    primary = completed.stdout if completed.returncode == 0 else completed.stderr
+    fallback = completed.stderr if completed.returncode == 0 else completed.stdout
+    lines = [line.strip() for line in primary.splitlines() if line.strip()]
+    if not lines:
+        lines = [line.strip() for line in fallback.splitlines() if line.strip()]
     summary = lines[-1][:200] if lines else f"exit={completed.returncode}（无输出）"
     if completed.returncode != 0:
         raise DispatchError(f"本地任务退出码 {completed.returncode}：{summary}", uncertain=False)
