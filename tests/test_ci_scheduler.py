@@ -44,8 +44,10 @@ class TestCiScheduler(unittest.TestCase):
     def test_run_local_module_strips_github_token_and_returns_summary(self):
         captured_env = {}
 
-        def fake_run(cmd, *, env, capture_output, text, timeout, check):
+        def fake_run(cmd, *, env, capture_output, text, encoding, errors, timeout, check):
             captured_env.update(env)
+            self.assertEqual(encoding, "utf-8")
+            self.assertEqual(errors, "replace")
             return subprocess.CompletedProcess(cmd, 0, stdout="line1\n✅ 签到成功\n", stderr="")
 
         with patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_secret", "COOKIES_GLADOS": "abc"}, clear=False):
