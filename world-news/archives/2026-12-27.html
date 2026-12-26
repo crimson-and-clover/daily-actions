@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球宏观、市场与计算开源内参</title>
+    <style>
+        /* 移动端与桌面端自适应、彻底告别挤压折叠 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f1f3f5;
+            margin: 0;
+            padding: 12px 6px;
+            color: #1a202c;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d2d6dc;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        /* 刊头：流式上下堆叠，绝不左右横向硬挤 */
+        .masthead {
+            padding: 20px 18px 14px 18px;
+            border-bottom: 2px solid #0f172a;
+            background: #ffffff;
+        }
+        .masthead-meta-top {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .masthead h1 {
+            margin: 4px 0 6px 0;
+            font-size: 21px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .masthead-date {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .masthead-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* 态势关键信号横条：采用竖向流式清单，杜绝横向窄列挤压 */
+        .signals-box {
+            padding: 12px 18px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .signals-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .signals-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .signals-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .signals-list li:last-child {
+            margin-bottom: 0;
+        }
+        .signals-list li::before {
+            content: "▪";
+            position: absolute;
+            left: 0;
+            color: #2563eb;
+            font-size: 13px;
+        }
+
+        .content {
+            padding: 18px 16px;
+        }
+
+        /* 宏观态势综述 */
+        .summary-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            border-radius: 0 4px 4px 0;
+        }
+        .summary-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .summary-body {
+            font-size: 13.5px;
+            color: #1e293b;
+            line-height: 1.65;
+            text-align: justify;
+        }
+
+        /* 板块分割栏 */
+        .section {
+            margin-bottom: 26px;
+        }
+        .section-header {
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+            display: inline-block;
+        }
+        .section-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        /* 条目卡片 */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            padding: 14px 14px 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+
+        /* 卡片头部：分层解耦，不再横向打架 */
+        .item-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .item-tag {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background-color: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .source-tag {
+            font-size: 10.5px;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .score-pill-overall {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 2px;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 细分多维指标条：单起一行，清晰明了 */
+        .sub-metrics-row {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .sub-metrics-row span {
+            color: #1e293b;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.45;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+        }
+        .item-title a {
+            color: #0f172a;
+            text-decoration: none;
+        }
+        .item-title a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* 段落式正文：流式撑满全宽，彻底消除 86px 逼仄分栏 */
+        .data-content {
+            font-size: 13px;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .data-para {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        .data-para:last-child {
+            margin-bottom: 0;
+        }
+        .para-label {
+            font-weight: 700;
+            color: #475569;
+            font-size: 12px;
+            display: inline;
+            margin-right: 4px;
+        }
+        .para-rationale {
+            font-size: 12px;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 市场资产传导专属研判框：自适应流式排版 */
+        .market-box {
+            margin-top: 10px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            border-radius: 0 3px 3px 0;
+        }
+        .market-header {
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11px;
+            margin-bottom: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .assets-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 11px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+        .market-logic {
+            color: #0f172a;
+            line-height: 1.55;
+            text-align: justify;
+            margin-top: 4px;
+        }
+
+        /* 元信息脚标栏 */
+        .item-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .item-footer a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .item-footer a:hover {
+            text-decoration: underline;
+        }
+        .stat-badge {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* 脚注 */
+        .footer {
+            padding: 16px 18px;
+            font-size: 11px;
+            color: #64748b;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="padding: 12px 18px 0 18px; font-size: 12px; color: #64748b; background: #ffffff;">
+            <a href="../index.html" style="color: #2563eb; text-decoration: none; font-weight: 500;">&larr; 返回资讯专区目录</a>
+            <span style="margin: 0 8px; color: #cbd5e1;">|</span>
+            <a href="../../index.html" style="color: #64748b; text-decoration: none;">知识门户总览</a>
+        </div>
+        <!-- 刊头 -->
+        <div class="masthead">
+            <div class="masthead-meta-top">GLOBAL INTELLIGENCE & TECHNOLOGY BRIEFING</div>
+            <h1>全球宏观、市场与计算开源内参</h1>
+            <div class="masthead-date">2026年12月27日 (北京时间)</div>
+            <p class="masthead-sub">
+                多源聚合 • 多维度量化评级 (Overall &ge; 7.0) • 资本市场与产业传导研判
+            </p>
+        </div>
+
+        <!-- 态势关键信号栏：纵向流式清单，彻底解决横向挤压 -->
+        <div class="signals-box">
+            <div class="signals-title">KEY SIGNALS / 核心态势信号</div>
+            <ul class="signals-list">
+                <li>美中关税休战延至七月，政策不确定性溢价阶段性回落，但美国核心通胀创三年新高，压缩联储降息空间</li>
+                <li>中国拟管控光伏与锂电产能，供给侧出清利好价格中枢，但压缩中游扩产资本开支</li>
+                <li>欧洲天然气库存回落至2021年水平且俄LNG抢运，冬季尾部风险与中期补库成本上升</li>
+                <li>开源模型与前沿差距缩至约11个月，推理单位成本下行，动摇闭源API与算力资本开支护城河</li>
+            </ul>
+        </div>
+
+        <div class="content">
+
+            <!-- 宏观态势综述 -->
+            <div class="summary-block">
+                <div class="summary-label">EXECUTIVE SUMMARY / 宏观态势与市场综述</div>
+                <div class="summary-body">今日主线是关税休战延长与美国通胀三年新高并存，风险偏好获暂缓但降息路径收窄；中国对光伏锂电产能出手、欧洲储气回落至2021年低位、沙特能源设施遭袭，共同抬高能源与制造业供给溢价；技术侧开源小模型追近前沿，压缩闭源推理定价权，AI资本开支叙事开始承压。</div>
+            </div>
+
+            <!-- 第一板块：宏观地缘与金融资本市场 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">宏观地缘与全球金融市场</span>
+                    <span class="section-code">[SEC-01 / MACRO & FINANCIAL]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘经贸</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.6 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>8.6</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.2</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/logistics-report/u-s-china-extend-trade-truce-to-july-a929870a?mod=rss_worldnews" target="_blank">美中延长关税休战至七月，同时美国核心通胀指标创三年新高 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：关税休战延长且美通胀创三年新高，直接驱动美债与风险资产</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>美中双方同意将既有贸易暂停安排再延长六个月至七月，维持现有关税税率与豁免清单不变，涵盖部分消费电子、机械与农产品采购承诺；同期公布的美国联储偏好通胀指标升至三年高位，显示服务与商品价格黏性仍存。具体条款细节将于后续工作层磋商中确认，半导体相关立法与出口管制议题仍处并行推进状态，中国芯片行业组织已呼吁对美方相关法案作出强硬回应。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>美方诉求在于以关税休战换取采购与产业政策让步，同时避免在通胀高企阶段叠加进口成本；中方希望锁定出口订单稳定性并争取科技管制缓和；美国进口商与零售商倾向延长以锁定年末补库成本；联储则面临通胀黏性下的政策两难，市场交易员对降息时点预期分歧扩大。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>休战延长降低了全球贸易链的短期断链风险，为2027年前的生产与订单排期提供可预期窗口，但结构性科技管制与产业补贴竞赛并未缓解。若通胀维持高位，美方在选举与产业政策压力下可能将关税作为再平衡工具，届时暂停到期将成为新的波动触发点，全球制造业库存周期与转口贸易布局仍将围绕政策窗口反复调整。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;10年期美债收益率&#39;, &#39;美元指数&#39;, &#39;标普500与纳指科技板块&#39;, &#39;在岸与离岸人民币&#39;, &#39;半导体板块ETF&#39;]</span>
+                            </div>
+                            <div class="market-logic">关税休战延长的直接效应是压缩贸易政策不确定性溢价，利好全球权益风险偏好与出口链估值修复，同时部分削弱美元的避险买盘。但通胀读数升至三年高位强化了&#39;更高更久&#39;的利率路径定价，推升美债实际收益率与期限溢价，对高久期成长股形成估值折现压力，形成&#39;风险偏好改善但贴现率上行&#39;的对冲格局，指数层面更多体现为加剧波动而非单边方向。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: U.S., China Extend Trade Truce to July...</span>
+                            <span>Thu, 24 Dec 2026 11:56:00 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">产业政策</span>
+                                <span class="source-tag">Bloomberg Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.2 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.2</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.6</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bloomberg.com/news/articles/2026-12-26/china-plans-controls-for-solar-battery-output-capacity-in-2027" target="_blank">中国拟对光伏与锂电池产能实施管控以治理无序竞争 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：中国调控光伏锂电产能，供给侧出清重塑全球新能源定价</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>监管部门计划自明年起对光伏组件与锂电池两大行业的产出能力实施调控，重点针对低价无序竞争、重复建设与产能利用率偏低问题，手段可能包括产能置换、项目备案审查、能耗与技术门槛提高以及行业自律限产。政策覆盖硅料、硅片、电池片、组件及动力与储能电芯环节，具体配额与执行细则尚待落地。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>头部一体化企业倾向支持以修复亏损与价格中枢；二三线扩产企业面临产能出清与资产减值压力；地方政府在税收与就业诉求下存在执行偏差动机；海外买家与开发商希望价格稳定但担忧供给收缩推高组件与储能系统成本；欧美贸易部门则可能将此解读为政策性供给管理并强化本地化补贴。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>若产能管控落地，全球光伏与储能的价格底有望提前确认，行业从规模竞争转向现金流与技术效率竞争，中游扩产资本开支将系统性下修。短期影响中国新能源出口金额增速，中期则可能抬升海外装机成本并加速欧美本土建厂与关税工具使用，全球清洁能源供应链的区域化分割进一步固化。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;光伏产业链A股与港股板块&#39;, &#39;碳酸锂期货&#39;, &#39;储能系统集成商&#39;, &#39;欧美新能源ETF&#39;, &#39;工业硅与白银等上游商品&#39;]</span>
+                            </div>
+                            <div class="market-logic">供给端约束直接改善行业供需平衡表，对组件与电芯价格形成利好，带动龙头毛利率预期修复与板块估值抬升；同时抑制中游扩产资本开支，利空设备与EPC订单增速。上游碳酸锂与硅料价格在去库与限产预期下波动加剧，海外装机成本上行则对欧美开发商利润率构成压制，形成中国制造端修复、海外需求端承压的跨市场分化。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: China Plans Controls for Solar, Battery Output Cap...</span>
+                            <span>Sat, 26 Dec 2026 04:13:19 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">大宗能源</span>
+                                <span class="source-tag">Bloomberg Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.9 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>8.0</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.8</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bloomberg.com/news/articles/2026-12-26/russian-lng-rushes-to-make-it-to-eu-before-looming-import-ban" target="_blank">俄罗斯液化天然气抢在欧盟进口禁令生效前集中运抵欧洲 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：俄液化天然气抢运赶欧盟禁令，短期供给错配扰动欧洲气价</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>多艘装载俄罗斯液化天然气的运输船正加速驶向欧盟港口，力争在跨年夜前完成卸货，以规避即将生效的欧盟对俄液化天然气进口禁令。禁令涵盖转运、再出口与部分长期合同以外的现货采购，此前欧盟已对俄管道气与煤炭实施限制，但对液化天然气的处理存在过渡安排与成员国豁免争议。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>俄罗斯出口商希望在禁令前最大化出货与回款；欧盟委员会强调能源安全与制裁一致性；仍依赖俄气的南欧与中东欧成员国寻求过渡期豁免；美国与卡塔尔液化天然气出口商意在填补缺口并锁定长期合约；欧洲工业用户担忧冬季尾部供给风险与价格反弹。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>禁令生效后，欧盟对俄液化天然气的边际依赖将被切断，短期抢运形成库存前置，中期则进一步推动欧洲转向美湾与中东长约，强化大西洋盆地液化天然气贸易格局。美国出口产能扩张与欧洲补库需求形成深度绑定，能源安全议题持续向贸易与地缘政治绑定价传导，同时抬升欧洲工业能源成本的结构性劣势。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;荷兰TTF天然气期货&#39;, &#39;美国亨利港天然气期货&#39;, &#39;欧洲公用事业与化工股&#39;, &#39;液化天然气船东与运输费率&#39;, &#39;欧元汇率&#39;]</span>
+                            </div>
+                            <div class="market-logic">抢运在禁令前集中到货，短期增加欧洲库存、对TTF近月合约形成压制，但抽取了禁令生效后的可用供给，推升远期曲线弹性并加剧冬季尾部波动。美国出口套利窗口扩大利好美湾液化天然气出口商与船东运费，欧洲工业用户则面临中长期成本抬升，对能源密集板块盈利构成持续压制，并通过经常账户渠道对欧元形成弱化压力。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Russian LNG Rushes to Make It to EU Before Looming...</span>
+                            <span>Sat, 26 Dec 2026 13:49:43 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">大宗能源</span>
+                                <span class="source-tag">Bloomberg Markets</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.6 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.6</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.4</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>7.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.bloomberg.com/news/articles/2026-12-26/eu-s-gas-buffer-depletion-slows-with-stocks-back-at-2021-levels" target="_blank">欧盟天然气库存去化放缓，库存水平已回落至2021年同期 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：欧洲储气回落至2021年低位，冬季补库压力抬升中期气价中枢</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>欧洲地下储气库库存本月去化速度放缓，但整体库存已回落至接近2021年同期水平，而本冬储气季起始库存处于历史低位。数据显示累库能力受气温波动、可再生能源出力与液化天然气到港节奏影响，欧盟成员国需在明春补库季前完成安全储备目标。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>欧盟委员会关注冬季供应安全与储气率达标；成员国能源部门在补库成本与财政补贴间权衡；能源交易商依据库存路径调整远期对冲头寸；工业用户要求稳定气价以维持竞争力；液化天然气供应商则从补库刚需中获得议价能力。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>低位库存意味着下一个补库季需要更高的液化天然气采购量，抬升中期欧洲气价中枢并强化与亚洲买家的资源竞争。能源成本刚性通过电力与化工链条向制造业传导，延缓欧洲工业复苏并加重财政对居民能源支出的补贴负担，同时强化欧洲在结构性通胀治理上的政策掣肘。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;荷兰TTF天然气期货远月合约&#39;, &#39;欧洲电力期货&#39;, &#39;欧盟公用事业与化工板块&#39;, &#39;液化天然气出口商&#39;, &#39;欧洲通胀保值债券&#39;]</span>
+                            </div>
+                            <div class="market-logic">低库存通过补库刚需与供应安全溢价对远月TTF合约形成利好，抬升欧洲远期电价与工业能源成本，压制能源密集型企业利润率；同时增强液化天然气出口议价能力，提升对短期到港与气温的敏感度，使气价在高波动区间运行。气价传导至电价与终端通胀，削弱市场对欧洲央行快速降息的定价。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: EU’s Gas-Buffer Depletion Slows With Stocks Back a...</span>
+                            <span>Sat, 26 Dec 2026 08:46:02 GMT</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">地缘安全</span>
+                                <span class="source-tag">WSJ World</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            地缘战略:<span>7.8</span> &nbsp;•&nbsp; 
+                            市场敏感:<span>7.5</span> &nbsp;•&nbsp; 
+                            结构外溢:<span>6.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.wsj.com/world/middle-east/houthi-attack-kills-2-in-saudi-capital-ef4e2c6a?mod=rss_worldnews" target="_blank">胡塞武装袭击沙特首都致两人死亡，沙特同步打击其能源设施 ↗</a>
+                        </div>
+                        
+                        <!-- 正文：段落式全宽排版，阅读极为舒服 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：胡塞袭击沙特首都且双方互击能源设施，抬升中东风险溢价</span>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【事实与数据】</span>胡塞武装对沙特首都发起袭击造成两人死亡，沙特方面正针对胡塞能源基础设施实施打击，冲突烈度升级。袭击涉及跨境武器投射与关键能源设施目标，红海航运安全与沙特油气出口路径再度成为关注焦点。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【博弈方态度】</span>沙特希望维护能源设施安全并保障出口能力；胡塞武装以扩大打击范围提升谈判筹码；美国及海湾伙伴关注红海航行自由与航道保险成本；国际航运公司权衡绕行好望角与保险费上升；油价交易者评估供给中断概率与溢价空间。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【产业链格局】</span>冲突升级将红海航道的风险溢价固化，推高航运与保险成本并延长运输周期，抬升全球大宗贸易的时间与成本基础。若打击进一步波及油气出口设施，中东供给风险将重新成为油价定价的常规因子，区域安全格局的碎片化也削弱了投资者对新兴市场的风险偏好。
+                            </div>
+                        </div>
+
+                        <!-- 市场与资产定价传导核心模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>MARKET TRANSMISSION:</span>
+                                <span class="assets-badge">[&#39;布伦特原油期货&#39;, &#39;WTI原油期货&#39;, &#39;全球航运与保险股&#39;, &#39;海湾主权债&#39;, &#39;黄金&#39;]</span>
+                            </div>
+                            <div class="market-logic">袭击提升中东地缘风险溢价，若市场评估油气出口设施受损概率上升，原油期货将计入供给风险溢价而走高，利多能源板块与油运运费；避险需求回流至黄金与美债，对高风险资产估值形成压制。若冲突被认定局限在区域层面，则主要表现为波动率抬升与期权偏斜变化，而非趋势性方向。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <span>原始报道: Houthi Attack Kills Two in Saudi Capital...</span>
+                            <span>Sat, 26 Dec 2026 16:49:00 GMT</span>
+                        </div>
+                    </div>
+            </div>
+
+            <!-- 第二板块：计算技术与开源前沿观察 -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-title">计算技术与开源工程前沿</span>
+                    <span class="section-code">[SEC-02 / COMPUTING & OPEN SOURCE]</span>
+                </div>
+
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI推理系统</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 8.7 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>8.5</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>9.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.6</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://epoch.ai/data-insights/laptop-open-models-eci-gap" target="_blank">笔记本级开源模型追平前沿AI的时间差已缩短至约11个月 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：开源小模型距前沿仅约11个月，推理成本下移削弱闭源护城河</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该观察指向开源权重模型与前沿闭源模型的能力追赶周期：基于稀疏激活专家混合、分组查询注意力、量化与KV缓存优化等技术，参数规模缩至可在消费级硬件与统一内存笔记本上本地运行的量级，配合蒸馏与合成数据训练，使推理可在端侧完成而非依赖云端接口。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>核心突破在于把同等能力的推理从云端集群下沉到笔记本级硬件，解决了闭源API的边际成本、延迟与数据出境合规三重瓶颈，使本地长上下文推理与私有数据微调在不依赖网络与外购算力的前提下可行，显著降低单任务推理成本并减轻峰值显存占用。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注点从模型能力竞赛转向单位推理成本与端侧部署可行性，开源权重的追赶周期缩短意味着模型能力本身趋于同质化，壁垒向数据管线、分发渠道与推理引擎优化迁移，闭源厂商以能力代差支撑的溢价空间被持续压缩。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;英伟达等GPU算力标的&#39;, &#39;云计算与AI平台营收&#39;, &#39;商业模型API定价&#39;, &#39;端侧推理芯片与统一内存PC厂商&#39;]</span>
+                            </div>
+                            <div class="market-logic">开源端侧推理可用性提升将压缩闭源API的单位定价权，使推理收入从按token计费的高毛利模式向低价与本地替代迁移，对依赖推理增量的云厂商毛利率构成压力；同时降低对集中式训练与推理集群的边际需求增速，算力股的估值支撑从绝对数量增长转向高端训练与网络互联环节，端侧芯片与内存配置则获得结构性利好。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51062875" target="_blank">项目原帖: Frontier AI arrives in laptop-sized open mode...</a>
+                            <span class="stat-badge">688 ★/pts &nbsp;|&nbsp; 288 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">开源基础设施</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.8 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>7.5</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.8</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://namios.dev/#" target="_blank">社区提出更简单、更快的Nix替代方案以重构构建与部署链 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：更简更快的Nix替代方案引发热议，构建可复现体系或迎迁移</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该项目面向可复现构建与声明式环境管理，试图替代Nix生态中的函数式语言与惰性求值范式，采用更接近命令式或强类型配置语言的表达方式，配合内容寻址存储与二进制缓存机制，在保留确定性构建与依赖隔离的前提下简化学习曲线与求值开销。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>针对Nix长期存在的抽象门槛高、求值慢、错误信息晦涩与文档割裂等工程痛点，新方案通过简化语言模型、加快求值器与读取路径、提升缓存命中与增量构建效率，使声明式构建体系能在常规CI流水线与中等规模团队中低成本落地。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区反响集中于可复现构建生态是否出现迁移窗口，若新方案在求值与学习成本上取得实质优势，可能吸引基础设施团队在CI镜像、开发环境与部署链上分流，推动DevOps工具链围绕确定性构建重新分层，构建工具自身的商业支持与托管缓存服务成为新的竞争点。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;容器镜像与托管CI服务商&#39;, &#39;云原生构建与制品仓产品&#39;, &#39;付费构建缓存与供应链安全厂商&#39;]</span>
+                            </div>
+                            <div class="market-logic">可复现构建方案的低门槛化会侵蚀商业构建工具的定价基础，将差异化从语法与封装转向托管缓存、审计合规与供应链证明等高附加值环节；云厂商一边面临基础构建能力的商品化压力，一边可通过托管构建与制品服务承接迁移需求，行业定价权由单一工具授权转向平台级服务捆绑。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51060641" target="_blank">项目原帖: Simpler, Faster, Alternative to Nix...</a>
+                            <span class="stat-badge">304 ★/pts &nbsp;|&nbsp; 153 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">AI系统理论</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>7.2</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.9</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://aaronfeller.substack.com/p/the-bitter-lesson-of-biology" target="_blank">生物学的苦涩教训：算力投入并不总能取胜 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：生物学反例提示算力并非万能，动摇规模定律驱动的资本开支叙事</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该论点以生物系统为例，说明在部分问题域中并行规模与算力扩张无法换取相应能力提升，强调算法结构、归纳偏置与数据效率对性能决定性的作用，可视作对&#39;苦涩教训&#39;式纯粹规模优先路线的约束性修正。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>针对的核心工程瓶颈是暴力扩展在存在结构性约束的问题上呈现收益递减：算力投入与能力提升之间缺乏线性关系，导致训练成本、能耗与时延边际效益下降，需要在架构搜索、稀疏化、数据质量与推理效率上寻找约束条件下的最优解。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区讨论聚焦于规模定律的适用边界，若更多领域出现算力收益递减的证据，研发投入结构将从堆叠集群转向算法与系统协同优化，模型架构与训练效率研究重新获得话语权，学术界与开源社区的相对优势上升。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;GPU与加速器需求预期&#39;, &#39;超大规模数据中心资本开支&#39;, &#39;模型开发初创企业&#39;, &#39;电力与冷却基础设施&#39;]</span>
+                            </div>
+                            <div class="market-logic">若算力收益递减获得更多实证支持，市场对超大规模集群资本开支的线性外推将被打折，算力产业链的估值从数量增长转向单位算力效率，利好推理优化、稀疏化与能耗管理技术；同时削弱&#39;规模即护城河&#39;的逻辑，使算法与数据效率占优的团队获得相对竞争位势。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51061657" target="_blank">项目原帖: The bitter lesson of biology: Compute doesn’t...</a>
+                            <span class="stat-badge">229 ★/pts &nbsp;|&nbsp; 257 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">系统安全</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.4 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>6.8</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>7.2</span> &nbsp;•&nbsp; 
+                            工程落地:<span>8.3</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root" target="_blank">Proxmox VE漏洞允许容器控制台用户以root权限操控宿主机 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：容器控制台可提权至宿主机root，虚拟化基建面临高危安全暴露</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该漏洞位于虚拟化管理平台的容器控制台与会话处理路径，涉及权限边界校验与进程隔离机制不足，使具备低权限容器控制台访问权的用户可跨越隔离边界，在宿主机上以root身份执行命令，属于典型的虚拟化边界逃逸类缺陷。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>突破的核心安全瓶颈是多租户虚拟化环境中的隔离假定被打破：传统方案依赖容器与宿主机之间的权限与命名空间边界，而该缺陷使低权限入口即可获得宿主机最高权限，直接影响虚拟化平台的补丁管理、访问控制与审计策略设计。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区关注焦点在于生产环境中虚拟化平台的高权限暴露风险与修补窗口管理，推动把控制台访问、认证代理与主机权限做更严格的分层，并强化对基础设施组件的漏洞响应与资产测绘，基础设施安全从网络边界转向权限边界治理。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;虚拟化与超融合基础设施厂商&#39;, &#39;私有云与托管云服务商&#39;, &#39;基础设施漏洞管理与合规市场&#39;]</span>
+                            </div>
+                            <div class="market-logic">高危提权漏洞会强化企业对可视化边界与补丁治理的采购，利好基础设施安全、资产测绘与合规审计产品，同时给依赖虚拟化平台的私有云与托管云服务商带来运维响应成本与客户信任压力，可能加速部分客户向托管方案或具备更强隔离原语的主流云平台迁移。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51063954" target="_blank">项目原帖: Proxmox VE flaw lets container console users ...</a>
+                            <span class="stat-badge">128 ★/pts &nbsp;|&nbsp; 54 评论/分支</span>
+                        </div>
+                    </div>
+                    <div class="item-card">
+                        <!-- 第一行：标签 + 来源 + 综合总分 -->
+                        <div class="item-top-bar">
+                            <div class="badge-group">
+                                <span class="item-tag">开发生态</span>
+                                <span class="source-tag">Hacker News</span>
+                            </div>
+                            <span class="score-pill-overall">OVERALL 7.3 / 10</span>
+                        </div>
+
+                        <!-- 第二行：细分多维指标 -->
+                        <div class="sub-metrics-row">
+                            架构创新:<span>6.0</span> &nbsp;•&nbsp; 
+                            商业重塑:<span>8.0</span> &nbsp;•&nbsp; 
+                            工程落地:<span>7.0</span>
+                        </div>
+
+                        <!-- 标题 -->
+                        <div class="item-title">
+                            <a href="https://news.ycombinator.com/item?id=51061881" target="_blank">HN热议：人人都在造工具，却无人真正使用任何工具 ↗</a>
+                        </div>
+
+                        <!-- 正文段落 -->
+                        <div class="data-content">
+                            <span class="para-rationale">评级依据：千赞讨论AI构建过剩而使用不足，揭示工具链供需失衡风险</span>
+
+                            <div class="data-para">
+                                <span class="para-label">【定位与机理】</span>该讨论指向AI辅助开发与低代码工具爆发后的生态失衡：生成成本骤降使工具与原型供给呈指数扩张，而分发、验证、集成与长期维护能力未同步提升，形成以构建速度为核心指标而非以实际采用与留存为核心的开发范式偏差。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【工程瓶颈突破】</span>揭示的工程瓶颈是工具交付后的落地链路缺失：缺少基准评测、集成成本评估、权限与安全审计以及维护责任界定，使大量工具停留在演示阶段，无法进入生产环境，造成算力、人力与注意力资源的低效配置。
+                            </div>
+                            
+                            <div class="data-para">
+                                <span class="para-label">【生态与反响】</span>社区高赞与高评论反映出开发者对工具过剩下的筛选焦虑，关注焦点从功能数量转向可验证的可靠性、可维护性与真实使用指标，这将推动开发工具市场从发布的边际成本竞争转向留存与集成的质量竞争，独立工具的定价能力向平台整合集中。
+                            </div>
+                        </div>
+
+                        <!-- 产业与商业基础设施传导模块 -->
+                        <div class="market-box">
+                            <div class="market-header">
+                                <span>INDUSTRY & CAPITAL IMPACT:</span>
+                                <span class="assets-badge">[&#39;开发工具与IDE厂商&#39;, &#39;AI编程助手赛道&#39;, &#39;云服务开发者平台&#39;, &#39;早期风险资本配置&#39;]</span>
+                            </div>
+                            <div class="market-logic">若工具供给过剩而采用不足持续，商业软件与开发工具的收入增长将从新增席位扩张转向存量留存与平台捆绑，独立工具的订阅定价权和融资估值承压；平台型厂商凭借分发与集成入口获取议价权，风险资本则从工具层撤向具备分发渠道与真实使用数据的基础设施与应用层。</div>
+                        </div>
+
+                        <!-- 脚标 -->
+                        <div class="item-footer">
+                            <a href="https://news.ycombinator.com/item?id=51061881" target="_blank">项目原帖: Tell HN: Everyone is building something and n...</a>
+                            <span class="stat-badge">1166 ★/pts &nbsp;|&nbsp; 855 评论/分支</span>
+                        </div>
+                    </div>
+            </div>
+
+        </div>
+
+        <!-- 脚注 -->
+        <div class="footer">
+            多源聚合：CNBC Markets、Wall Street Journal、BBC World News、Hacker News、GitHub Trending。<br>
+            多维评级：宏观（地缘战略 / 市场敏感 / 结构外溢），技术（架构突破 / 商业重塑 / 工程落地）。仅供专业研判参考。
+        </div>
+    </div>
+</body>
+</html>
